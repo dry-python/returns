@@ -63,7 +63,7 @@ check-laws = ["pytest", "hypothesis"]
 anyio = "^4.3"
 trio = ">=0.34,<0.36"
 attrs = "^26.1"
-httpx = "^0.28"
+httpx = ">=0.28,<0.30"
 wemake-python-styleguide = "^1.7"
 slotscheck = "^0.21"
 ruff = "^0.17"
