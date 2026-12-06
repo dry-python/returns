@@ -74,6 +74,13 @@ Here's how it looks:
     style F1 fill:green
     style F2 fill:green
 
+The assignment below uses Python's variable annotation syntax.
+In ``result: Result[int, Any]``, ``Result[int, Any]`` tells a type checker
+that the successful value is an ``int`` and the error type is unrestricted.
+The annotation is optional: writing ``result = ...`` lets the type checker
+infer the type of the assigned value. Annotations do not change the runtime
+value or perform a type conversion.
+
 .. code:: python
 
   >>> from typing import Any
