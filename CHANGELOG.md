@@ -18,6 +18,10 @@ See [0Ver](https://0ver.org/).
 - Fix type parameter variance of `Law{1,2,3}`, `Unwrappable`, `Contextable`,
   and `Trampoline`
 
+### Documentation
+
+- Explain how to choose between `bind` and the `bind_*` functions
+
 ## 0.30.0
 
 ### Features
