@@ -148,10 +148,36 @@ but how can we do it independently?
   >>> assert pointfree.bind(index_of_1)(container) == Some(1)
   >>> # This produces the same result, but in a different order
 
-That's it!
+Choosing a bind function
+~~~~~~~~~~~~~~~~~~~~~~~~
 
-We also have a long list of other ``bind_*`` functions, like:
+Look at the return type of the function you want to call.
+Use ``bind`` when it returns the same kind of container you already have.
+For example, a function returning ``Result`` can be passed to ``bind``
+on a ``Result``. To use that same function on an ``IOResult``,
+choose ``bind_result``. The suffix describes what the function returns,
+and the outer container stays an ``IOResult``.
 
+.. code:: python
+
+  >>> from returns import pointfree
+  >>> from returns.io import IOFailure, IOSuccess
+  >>> from returns.result import Failure, Result, Success
+
+  >>> def validate_port(port: int) -> Result[int, str]:
+  ...     if 1 <= port <= 65535:
+  ...         return Success(port)
+  ...     return Failure('invalid port')
+
+  >>> assert pointfree.bind(validate_port)(Success(443)) == Success(443)
+  >>> validate_io_port = pointfree.bind_result(validate_port)
+  >>> assert validate_io_port(IOSuccess(443)) == IOSuccess(443)
+  >>> assert validate_io_port(IOSuccess(0)) == IOFailure('invalid port')
+  >>> assert validate_io_port(IOFailure('read error')) == IOFailure('read error')
+
+The available variants depend on which methods the outer container supports:
+
+- ``bind_optional`` to bind functions returning a value or ``None`` on a ``Maybe``
 - ``bind_io`` to bind functions returning ``IO`` container
 - ``bind_result`` to bind functions returning ``Result`` container
 - ``bind_ioresult`` to bind functions returning ``IOResult`` container
