@@ -61,6 +61,11 @@ class Result(  # type: ignore[type-var]
         """Returns a list with stack trace when :func:`~Failure` was called."""
         return self._trace
 
+    def __setstate__(self, state: Any) -> None:
+        """Loading state from pickled data, traces are not pickled."""
+        super().__setstate__(state)
+        object.__setattr__(self, '_trace', None)
+
     def swap(self) -> 'Result[_ErrorType_co, _ValueType_co]':
         """
         Swaps value and error types.
