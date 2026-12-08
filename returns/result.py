@@ -360,6 +360,11 @@ class Failure(Result[Any, _ErrorType_co]):  # noqa: WPS338
         super().__init__(inner_value)
         object.__setattr__(self, '_trace', self._get_trace())
 
+    def __setstate__(self, state: Any) -> None:
+        """Loading state from pickled data, traces are not pickled."""
+        super().__setstate__(state)
+        object.__setattr__(self, '_trace', None)
+
     if not TYPE_CHECKING:  # noqa: WPS604  # pragma: no branch
 
         def alt(self, function):
