@@ -71,33 +71,8 @@ if we are able to find them.
 But, you can also pass types without these methods,
 but with ``__init__`` defined:
 
-.. code:: python
-
-  from typing import Callable, TypeVar, final
-  from returns.interfaces.mappable import Mappable1
-  from returns.primitives.container import BaseContainer
-  from returns.primitives.hkt import SupportsKind1
-
-  _ValueType = TypeVar('_ValueType')
-  _NewValueType = TypeVar('_NewValueType')
-
-  @final
-  class Number(
-      BaseContainer,
-      SupportsKind1['Number', _ValueType],
-      Mappable1[_ValueType],
-  ):
-      def __init__(self, inner_value: _ValueType) -> None:
-          super().__init__(inner_value)
-
-      def map(
-          self,
-          function: Callable[[_ValueType], _NewValueType],
-      ) -> 'Number[_NewValueType]':
-          return Number(function(self._inner_value))
-
-  # We want to allow ``__init__`` method to be used:
-  check_all_laws(Number, use_init=True)
+.. literalinclude:: ../../../tests/test_examples/test_hypothesis/test_number_container.py
+   :linenos:
 
 As you see, we don't support any ``from`` methods here.
 But, ``__init__`` would be used to generate values thanks to ``use_init=True``.
