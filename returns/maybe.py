@@ -333,6 +333,14 @@ class _Nothing(Maybe[Any]):
         """
         super().__init__(None)
 
+    def __reduce__(self) -> str:  # noqa: WPS603
+        """
+        Unpickles as the ``Nothing`` singleton with every pickle protocol.
+
+        Protocols 0 and 1 would otherwise make a new instance.
+        """
+        return 'Nothing'
+
     def __repr__(self):
         """
         Custom ``str`` definition without the state inside.
