@@ -339,6 +339,9 @@ class _Nothing(Maybe[Any]):
 
         Protocols 0 and 1 would otherwise make a new instance.
         """
+        # A string tells pickle to store a reference to the global object
+        # with that name in this module, ``returns.maybe.Nothing``, so every
+        # protocol loads that same object back.
         return 'Nothing'
 
     def __repr__(self):
