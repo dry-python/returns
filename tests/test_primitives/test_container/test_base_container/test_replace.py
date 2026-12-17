@@ -22,7 +22,9 @@ pytestmark = pytest.mark.skipif(
         (IO(1), 2, IO(2)),
     ],
 )
-def test_copy_replace_updates_inner_value(container, new_value, expected) -> None:
+def test_copy_replace_updates_inner_value(
+    container, new_value, expected
+) -> None:
     """Ensure ``copy.replace`` replaces ``inner_value`` on containers."""
     assert copy.replace(container, inner_value=new_value) == expected
 

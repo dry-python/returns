@@ -1,7 +1,7 @@
 from abc import ABC
-from typing import Any, TypeVar
+from typing import Any, Self, TypeVar
 
-from typing_extensions import Self, TypedDict
+from typing_extensions import TypedDict
 
 from returns.interfaces.equable import Equable
 from returns.primitives.hkt import Kind1
