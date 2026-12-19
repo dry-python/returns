@@ -72,4 +72,6 @@ _SecondType = TypeVar('_SecondType')
 
 
 def _get_type_vars(thing: type):
-    return getattr(thing, '__args__', (_FirstType, _SecondType))[:2]
+    # Containers with one type argument, like ``Maybe[int]``, have a single arg.
+    args = getattr(thing, '__args__', ())
+    return (*args, _FirstType, _SecondType)[:2]
