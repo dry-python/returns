@@ -26,6 +26,7 @@ See [0Ver](https://0ver.org/).
 
 ### Documentation
 
+- Explain the choice of constructor in the `Applicative` example
 - Explain how to choose between `bind` and the `bind_*` functions
 - Explain variable type annotations in the container basics example
 - Move the `Number` example from the `hypothesis` plugin docs into tests
