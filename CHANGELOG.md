@@ -13,6 +13,8 @@ See [0Ver](https://0ver.org/).
 
 ### Bugfixes
 
+- Fix `returns.assert_trace` failure message showing `ABCMeta` instead of
+  the container name
 - Check intermediate `pipe` steps before assigning or passing it as a `Callable`
 - Fix `AttributeError` when accessing `.trace` on unpickled `Result`
   and `IOResult` containers
