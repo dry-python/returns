@@ -28,6 +28,7 @@ See [0Ver](https://0ver.org/).
 ### Documentation
 
 - Explain how to choose between `bind` and the `bind_*` functions
+- Clarify how to match the value or error inside an `IOResult`
 - Explain variable type annotations in the container basics example
 - Move the `Number` example from the `hypothesis` plugin docs into tests
   and include it with `literalinclude`, so it is type-checked and tested
