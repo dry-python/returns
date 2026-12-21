@@ -27,6 +27,7 @@ See [0Ver](https://0ver.org/).
 
 ### Documentation
 
+- Show a pair of optional catalog lookups in the introductory `Maybe` example
 - Explain how to choose between `bind` and the `bind_*` functions
 - Explain variable type annotations in the container basics example
 - Move the `Number` example from the `hypothesis` plugin docs into tests
