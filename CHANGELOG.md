@@ -10,6 +10,7 @@ See [0Ver](https://0ver.org/).
 ### Features
 
 - Adds missing type annotations
+- Adds `mypy>=1.19,<2.6` support
 
 ### Bugfixes
 

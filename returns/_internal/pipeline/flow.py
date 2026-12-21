@@ -6,10 +6,10 @@ _PipelineStepType = TypeVar('_PipelineStepType')
 _ReturnType = TypeVar('_ReturnType')
 
 
-def flow(
+def flow(  # type: ignore[type-var]
     instance: _InstanceType,
     *functions: _PipelineStepType,
-) -> _ReturnType:  # type: ignore[type-var]
+) -> _ReturnType:
     """
     Allows to compose a value and up to multiple functions that use this value.
 

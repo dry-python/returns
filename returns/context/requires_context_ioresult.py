@@ -292,7 +292,7 @@ class RequiresContextIOResult(  # type: ignore[type-var]
         """
         return RequiresContextIOResult(
             lambda deps: self(deps).bind(
-                lambda inner: dekind(  # type: ignore[misc]
+                lambda inner: dekind(
                     function(inner),
                 )(deps),
             ),
@@ -366,7 +366,7 @@ class RequiresContextIOResult(  # type: ignore[type-var]
         """
         return RequiresContextIOResult(
             lambda deps: self(deps).map(
-                lambda inner: function(inner)(deps),  # type: ignore[misc]
+                lambda inner: function(inner)(deps),
             ),
         )
 
@@ -419,7 +419,7 @@ class RequiresContextIOResult(  # type: ignore[type-var]
         """
         return RequiresContextIOResult(
             lambda deps: self(deps).bind_result(
-                lambda inner: function(inner)(deps),  # type: ignore[misc]
+                lambda inner: function(inner)(deps),
             ),
         )
 

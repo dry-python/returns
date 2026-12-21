@@ -315,7 +315,7 @@ class RequiresContextFutureResult(  # type: ignore[type-var]
         """
         return RequiresContextFutureResult(
             lambda deps: self(deps).bind(
-                lambda inner: dekind(  # type: ignore[misc]
+                lambda inner: dekind(
                     function(inner),
                 )(deps),
             ),
@@ -502,7 +502,7 @@ class RequiresContextFutureResult(  # type: ignore[type-var]
         """
         return RequiresContextFutureResult(
             lambda deps: self(deps).map(
-                lambda inner: function(inner)(deps),  # type: ignore[misc]
+                lambda inner: function(inner)(deps),
             ),
         )
 
@@ -549,7 +549,7 @@ class RequiresContextFutureResult(  # type: ignore[type-var]
         """
         return RequiresContextFutureResult(
             lambda deps: self(deps).bind_result(
-                lambda inner: function(inner)(deps),  # type: ignore[misc]
+                lambda inner: function(inner)(deps),
             ),
         )
 
@@ -595,7 +595,7 @@ class RequiresContextFutureResult(  # type: ignore[type-var]
         """
         return RequiresContextFutureResult(
             lambda deps: self(deps).bind_ioresult(
-                lambda inner: function(inner)(deps),  # type: ignore[misc]
+                lambda inner: function(inner)(deps),
             ),
         )
 
