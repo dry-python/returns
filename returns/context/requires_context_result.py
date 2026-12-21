@@ -349,7 +349,7 @@ class RequiresContextResult(  # type: ignore[type-var]
         """
         return RequiresContextResult(
             lambda deps: self(deps).map(
-                lambda inner: function(inner)(deps),  # type: ignore[misc]
+                lambda inner: function(inner)(deps),
             ),
         )
 

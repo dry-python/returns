@@ -10,6 +10,7 @@ See [0Ver](https://0ver.org/).
 ### Features
 
 - Adds missing type annotations
+- Adds `mypy>=1.19,<2.6` support
 
 ### Bugfixes
 
@@ -18,6 +19,8 @@ See [0Ver](https://0ver.org/).
   and `IOResult` containers
 - Fix `Nothing` not staying a singleton when unpickled with pickle
   protocols 0 and 1
+- Fix `hypothesis` strategies for parameterized single-type containers
+  like `Maybe[int]`, `IO[int]` and `Future[int]`
 - Fix `{Success, Failure}.swap` returning `Any`
 - Fix type parameter variance of `Law{1,2,3}`, `Unwrappable`, `Contextable`,
   and `Trampoline`

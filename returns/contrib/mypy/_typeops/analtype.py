@@ -103,7 +103,8 @@ def safe_translate_to_function(
             ctx.context,
             [],
         )
-    return function_def
+    resolved: MypyType = function_def
+    return resolved
 
 
 def translate_to_function(
