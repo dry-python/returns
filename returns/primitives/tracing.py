@@ -3,7 +3,7 @@ from collections.abc import Callable, Generator
 from contextlib import AbstractContextManager, contextmanager
 from functools import wraps
 from inspect import FrameInfo, iscoroutinefunction, stack
-from typing import Any, TypeVar, overload
+from typing import Any, Final, TypeVar, overload
 
 from returns.result import Failure
 
@@ -20,7 +20,7 @@ class _TracingState:
         self.unpatched_get_trace: Any = None
 
 
-_tracing = _TracingState()
+_tracing: Final = _TracingState()
 
 
 @overload
