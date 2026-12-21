@@ -2572,14 +2572,14 @@ zstd = ["backports-zstd (>=1.0.0) ; python_version < \"3.14\""]
 
 [[package]]
 name = "wemake-python-styleguide"
-version = "1.9.0"
+version = "1.9.1"
 description = "The strictest and most opinionated python linter ever!"
 optional = false
 python-versions = "<4.0,>=3.10"
 groups = ["dev"]
 files = [
-    {file = "wemake_python_styleguide-1.9.0-py3-none-any.whl", hash = "sha256:39a252ca693897dc014338d6afd4004dd73985e42399a00c719e48b07631ba57"},
-    {file = "wemake_python_styleguide-1.9.0.tar.gz", hash = "sha256:42d474e9d248f12f28f39b64ec37173e98010626ef2a13ef7f66236550c2f82e"},
+    {file = "wemake_python_styleguide-1.9.1-py3-none-any.whl", hash = "sha256:ced307f6f466bf4d4c83f023c4745ff590a571a000e642ce18102ab91fe5b1b2"},
+    {file = "wemake_python_styleguide-1.9.1.tar.gz", hash = "sha256:570cc75d235aef7380a0bc3c7dc9e91204626e8a6fba4f3258e839fe55c5b294"},
 ]
 
 [package.dependencies]
