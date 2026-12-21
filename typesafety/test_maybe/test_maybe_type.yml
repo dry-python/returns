@@ -173,3 +173,11 @@
     reveal_type(Some(1).value_or(None))  # N: Revealed type is "int | None"
     reveal_type(Some(1).or_else_call(fallback))  # N: Revealed type is "int | str"
     reveal_type(Some(1).failure())  # N: Revealed type is "Never"
+
+
+- case: some_replace
+  disable_cache: false
+  main: |
+    from returns.maybe import Some
+
+    reveal_type(Some(1).__replace__(inner_value='a'))  # N: Revealed type is "returns.maybe.Some[Any]"

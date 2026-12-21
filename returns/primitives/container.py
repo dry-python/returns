@@ -1,5 +1,5 @@
 from abc import ABC
-from typing import Any, Self, TypeVar
+from typing import Any, TypeVar
 
 from typing_extensions import TypedDict
 
@@ -67,18 +67,6 @@ class BaseContainer(Immutable, ABC):
         else:
             # backward compatibility with 0.19.0 and earlier
             object.__setattr__(self, '_inner_value', state)
-
-    def __replace__(self, /, **changes: Any) -> Self:
-        """Return a new container with ``inner_value`` replaced."""
-        if not changes:
-            return self.__class__(self._inner_value)
-        if set(changes) != {'inner_value'}:
-            unexpected = ', '.join(sorted(set(changes) - {'inner_value'}))
-            raise TypeError(
-                f'{self.__class__.__name__}.__replace__() got unexpected '
-                f'keyword argument(s): {unexpected}',
-            )
-        return self.__class__(changes['inner_value'])
 
 
 def container_equality(
