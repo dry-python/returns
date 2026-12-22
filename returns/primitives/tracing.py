@@ -1,12 +1,26 @@
 import types
 from collections.abc import Callable, Generator
 from contextlib import AbstractContextManager, contextmanager
-from inspect import FrameInfo, stack
-from typing import TypeVar, overload
+from functools import wraps
+from inspect import FrameInfo, iscoroutinefunction, stack
+from typing import Any, Final, TypeVar, overload
 
 from returns.result import Failure
 
 _FunctionType = TypeVar('_FunctionType', bound=Callable)
+
+
+class _TracingState:
+    """Counts the active ``collect_traces`` uses, nested or overlapping."""
+
+    __slots__ = ('depth', 'unpatched_get_trace')
+
+    def __init__(self) -> None:
+        self.depth = 0
+        self.unpatched_get_trace: Any = None
+
+
+_tracing: Final = _TracingState()
 
 
 @overload
@@ -57,18 +71,33 @@ def collect_traces(
         # doctest: # noqa: DAR301, E501
 
     """
+    if function is None:
+        return _patched_get_trace()
+    if iscoroutinefunction(function):
+        # Keep tracing on while the coroutine runs, not only while it is made:
+        @wraps(function)
+        async def decorator(*args, **kwargs):
+            with _patched_get_trace():
+                return await function(*args, **kwargs)
 
-    @contextmanager
-    def factory() -> Generator[None]:
-        unpatched_get_trace = getattr(Failure, '_get_trace')  # noqa: B009
+        return decorator  # type: ignore[return-value]
+    return _patched_get_trace()(function)
+
+
+@contextmanager
+def _patched_get_trace() -> Generator[None]:
+    # Only the first active use patches and only the last one restores:
+    if not _tracing.depth:
+        _tracing.unpatched_get_trace = getattr(Failure, '_get_trace')  # noqa: B009
         substitute_get_trace = types.MethodType(_get_trace, Failure)
         setattr(Failure, '_get_trace', substitute_get_trace)  # noqa: B010
-        try:  # noqa: WPS501
-            yield
-        finally:
-            setattr(Failure, '_get_trace', unpatched_get_trace)  # noqa: B010
-
-    return factory()(function) if function else factory()
+    _tracing.depth += 1
+    try:  # noqa: WPS501
+        yield
+    finally:
+        _tracing.depth -= 1
+        if not _tracing.depth:
+            setattr(Failure, '_get_trace', _tracing.unpatched_get_trace)  # noqa: B010
 
 
 def _get_trace(_self: Failure) -> list[FrameInfo] | None:

@@ -21,6 +21,8 @@ See [0Ver](https://0ver.org/).
   protocols 0 and 1
 - Fix `hypothesis` strategies for parameterized single-type containers
   like `Maybe[int]`, `IO[int]` and `Future[int]`
+- Fix `collect_traces` not collecting traces in decorated `async` functions
+- Fix overlapping `collect_traces` uses losing traces and leaving tracing on
 - Fix `{Success, Failure}.swap` returning `Any`
 - Fix type parameter variance of `Law{1,2,3}`, `Unwrappable`, `Contextable`,
   and `Trampoline`
