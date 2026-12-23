@@ -26,6 +26,8 @@ See [0Ver](https://0ver.org/).
 - Fix `{Success, Failure}.swap` returning `Any`
 - Fix type parameter variance of `Law{1,2,3}`, `Unwrappable`, `Contextable`,
   and `Trampoline`
+- Fix `mypy` plugin inferring wrong types when a `@curry` decorated function
+  with type variables is passed to another generic function, see #1071
 
 ### Documentation
 

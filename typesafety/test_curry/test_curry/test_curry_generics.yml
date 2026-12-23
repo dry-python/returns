@@ -76,3 +76,43 @@
     reveal_type(zero(1))  # N: Revealed type is "def [T] (other: list[T]) -> T"
     reveal_type(zero(1)(x))  # N: Revealed type is "int"
     reveal_type(zero(1, x))  # N: Revealed type is "int"
+
+
+# Regression to https://github.com/dry-python/returns/issues/1071
+- case: curry_generic_args_apply
+  disable_cache: false
+  main: |
+    from typing import TypeVar
+
+    from returns.curry import curry
+    from returns.io import IO
+
+    T = TypeVar('T', int, str)
+
+    @curry
+    def union(first: set[T], second: set[T]) -> set[T]:
+        ...
+
+    @curry
+    def concat(first: T, second: T) -> T:
+        ...
+
+    reveal_type(IO({1}).apply(IO({2}).apply(IO(union))))  # N: Revealed type is "returns.io.IO[set[int]]"
+    reveal_type(IO('b').apply(IO('a').apply(IO(concat))))  # N: Revealed type is "returns.io.IO[str]"
+
+
+- case: curry_generic_args_apply_wrong_type
+  disable_cache: false
+  main: |
+    from typing import TypeVar
+
+    from returns.curry import curry
+    from returns.io import IO
+
+    T = TypeVar('T', int, str)
+
+    @curry
+    def concat(first: T, second: T) -> T:
+        ...
+
+    IO('b').apply(IO(1).apply(IO(concat)))  # E: Argument 1 to "IO" has incompatible type overloaded function; expected "Callable[[int], Callable[[str], int]]"  [arg-type]
