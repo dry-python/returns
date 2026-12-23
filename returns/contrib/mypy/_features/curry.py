@@ -75,11 +75,14 @@ class _CurryFunctionOverloads:
         # We need to get rid of generics here.
         # Because, otherwise `detach_callable` with add
         # unused variables to intermediate callables.
+        # `is_ellipsis_args` comes from `Callable[..., _ReturnType]`,
+        # but the callables that we build have real arguments.
         self._default = cast(
             CallableType,
             self._ctx.default_return_type,
         ).copy_modified(
             ret_type=AnyType(TypeOfAny.implementation_artifact),
+            is_ellipsis_args=False,
         )
 
     def build_overloads(self) -> MypyType:
