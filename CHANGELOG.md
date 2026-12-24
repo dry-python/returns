@@ -28,6 +28,8 @@ See [0Ver](https://0ver.org/).
   and `Trampoline`
 - Fix `mypy` plugin inferring wrong types when a `@curry` decorated function
   with type variables is passed to another generic function, see #1071
+- Fix `Fold.collect_all` running previous `RequiresContext` based containers
+  again after each failed item
 
 ### Documentation
 

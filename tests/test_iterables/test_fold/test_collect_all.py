@@ -177,6 +177,30 @@ async def test_collect_all_future_result(subtests):
             )
 
 
+def test_collect_all_runs_each_reader_once():
+    """Ensures that failures do not run the previous containers again."""
+    calls: list[int] = []
+
+    def factory(number: int) -> ReaderResult[int, str, NoDeps]:
+        def inner(deps: NoDeps) -> Success[int]:  # noqa: WPS430
+            calls.append(number)
+            return Success(number)
+
+        return ReaderResult(inner)
+
+    iterable = [
+        factory(1),
+        ReaderResult.from_failure('a'),
+        factory(2),
+        ReaderResult.from_failure('b'),
+    ]
+
+    assert Fold.collect_all(iterable, ReaderResult.from_value(()))(
+        ...,
+    ) == Success((1, 2))
+    assert calls == [1, 2]
+
+
 def test_fold_collect_recursion_limit():
     """Ensures that ``.collect_all`` method is recursion safe."""
     limit = sys.getrecursionlimit() + 1
