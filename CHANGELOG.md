@@ -12,6 +12,7 @@ See [0Ver](https://0ver.org/).
 
 - Adds missing type annotations
 - Adds `mypy>=1.19,<2.6` support
+- Adds the `Lazy` protocol for zero-argument computations
 
 ### Bugfixes
 

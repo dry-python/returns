@@ -1,6 +1,17 @@
-from typing import Any, Never, Self
+from typing import Any, Never, Protocol, Self, TypeVar
 
 from returns.primitives.exceptions import ImmutableStateError
+
+_ValueType_co = TypeVar('_ValueType_co', covariant=True)
+
+
+class Lazy(Protocol[_ValueType_co]):
+    """A callable that takes no arguments and produces a value when invoked."""
+
+    __slots__ = ()
+
+    def __call__(self) -> _ValueType_co:
+        """Evaluate the deferred computation."""
 
 
 class Immutable:
