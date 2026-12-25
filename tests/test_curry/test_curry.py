@@ -96,6 +96,18 @@ def test_repeated_keyword(first_kwargs: dict[str, int]):
         curried(arg=2, other=3)  # type: ignore[call-arg]
 
 
+def test_several_repeated_keywords():
+    """Ensures that the error is stable when several arguments are repeated."""
+
+    @curry
+    def factory(arg: int, other: int, last: int) -> tuple[int, int, int]:
+        return (arg, other, last)
+
+    curried = factory(arg=1, other=2)
+    with pytest.raises(TypeError, match="multiple values for argument 'arg'"):
+        curried(other=3, arg=4)  # type: ignore[call-arg]
+
+
 def test_repeated_star_kwargs():
     """Ensures that ``**kwargs`` items cannot be passed again either."""
 

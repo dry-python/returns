@@ -177,11 +177,12 @@ def _intermediate_argspec(
     """
     full_args = argspec.args + args
     full_kwargs = argspec.kwargs
-    for arg_name, arg_value in kwargs.items():
-        # Merging dicts would silently replace the value from previous calls:
-        if arg_name in full_kwargs:
-            raise TypeError(f'multiple values for argument {arg_name!r}')
-        full_kwargs[arg_name] = arg_value
+    # Merging dicts would silently replace the values from previous calls:
+    repeated = full_kwargs.keys() & kwargs.keys()
+    if repeated:
+        # Sets are not ordered, `min` keeps the error message stable:
+        raise TypeError(f'multiple values for argument {min(repeated)!r}')
+    full_kwargs.update(kwargs)
 
     try:
         argspec.signature.bind(*full_args, **full_kwargs)
