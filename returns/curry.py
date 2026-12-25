@@ -182,7 +182,7 @@ def _intermediate_argspec(
     if repeated:
         # Sets are not ordered, `min` keeps the error message stable:
         raise TypeError(f'multiple values for argument {min(repeated)!r}')
-    full_kwargs.update(kwargs)
+    full_kwargs = {**argspec.kwargs, **kwargs}
 
     try:
         argspec.signature.bind(*full_args, **full_kwargs)
