@@ -351,8 +351,12 @@ class Fold(AbstractFold):
 
         Can be replaced in subclasses for better performance, etc.
         """
-        wrapped = acc.from_value(function)
+        # Created lazily: `Future` based containers make a coroutine here,
+        # which is never awaited when the iterable is empty.
+        wrapped = None
         for current in iterable:
+            if wrapped is None:
+                wrapped = acc.from_value(function)
             acc = concat(current, acc, wrapped)
         return acc
 
