@@ -25,6 +25,13 @@ class _Counter:
             return cls.class_initial
         return Trampoline(cls.class_down, remaining - 1)
 
+    @trampoline
+    @classmethod
+    def class_down2(cls, remaining: int) -> int | Trampoline[int]:
+        if not remaining:
+            return cls.class_initial
+        return Trampoline(cls.class_down2, remaining - 1)
+
 
 @trampoline
 def _accumulate(
@@ -78,7 +85,12 @@ def test_recursion_limit(
 
 @pytest.mark.parametrize(
     ('method', 'expected'),
-    [(_Counter(5).down, 5), (_Counter.class_down, 3)],
+    [
+        (_Counter(5).down, 5),
+        (_Counter.class_down, 3),
+        (_Counter.class_down2, 3),
+        (_Counter(5).class_down2, 3),
+    ],
 )
 @pytest.mark.parametrize(
     'remaining',

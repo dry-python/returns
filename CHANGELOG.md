@@ -31,6 +31,7 @@ See [0Ver](https://0ver.org/).
 - Fix `Fold.collect_all` running previous `RequiresContext` based containers
   again after each failed item
 - Fix `Trampoline` losing `self` or `cls` in recursive `@trampoline` methods
+- Fix `@trampoline` failing when applied on top of `@classmethod`
 
 ### Documentation
 

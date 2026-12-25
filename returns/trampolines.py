@@ -88,6 +88,9 @@ def trampoline(
         - https://en.wikipedia.org/wiki/Tail_call
 
     """
+    if isinstance(func, classmethod):
+        # `classmethod` objects are not callable, wrap the inner function:
+        return classmethod(trampoline(func.__func__))  # type: ignore[unreachable]
 
     @wraps(func)
     def decorator(
