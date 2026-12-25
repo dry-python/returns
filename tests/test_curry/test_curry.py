@@ -103,9 +103,10 @@ def test_several_repeated_keywords():
     def factory(arg: int, other: int, last: int) -> tuple[int, int, int]:
         return (arg, other, last)
 
-    curried = factory(arg=1, other=2)
-    with pytest.raises(TypeError, match="multiple values for argument 'arg'"):
-        curried(other=3, arg=4)  # type: ignore[call-arg]
+    # `arg` is missing, so both values are stored as keywords:
+    curried = factory(other=1, last=2)  # type: ignore[call-overload]
+    with pytest.raises(TypeError, match="multiple values for argument 'last'"):
+        curried(other=3, last=4)
 
 
 def test_repeated_star_kwargs():
