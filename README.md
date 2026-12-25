@@ -77,76 +77,46 @@ Make sure you know how to get started, [check out our docs](https://returns.read
 
 ## Maybe container
 
-`None` is called the [worst mistake in the history of Computer Science](https://www.infoq.com/presentations/Null-References-The-Billion-Dollar-Mistake-Tony-Hoare/).
+A reader can choose a favorite book, but not every reader has one.
+Even if the reader chose a book, it might no longer be in the catalog.
+Neither case is an error: both mean there's no title to display.
 
-So, what can we do to check for `None` in our programs?
-You can use builtin [Optional](https://mypy.readthedocs.io/en/stable/kinds_of_types.html#optional-types-and-the-none-type) type
-and write a lot of `if some is not None:` conditions.
-But, **having `null` checks here and there makes your code unreadable**.
-
-```python
-user: Optional[User]
-discount_program: Optional['DiscountProgram'] = None
-
-if user is not None:
-    balance = user.get_balance()
-    if balance is not None:
-        credit = balance.credit_amount()
-        if credit is not None and credit > 0:
-            discount_program = choose_discount(credit)
-```
-
-Or you can use
-[Maybe](https://returns.readthedocs.io/en/latest/pages/maybe.html) container!
-It consists of `Some` and `Nothing` types,
-representing existing state and empty (instead of `None`) state respectively.
+With ordinary Python you can check each lookup before making the next one:
 
 ```python
-from typing import Optional
-from returns.maybe import Maybe, maybe
+favorites = {'Alice': 'bk-1', 'Bob': 'bk-2'}
+catalog = {'bk-1': 'Little Women'}
 
 
-@maybe  # decorator to convert existing Optional[int] to Maybe[int]
-def bad_function() -> Optional[int]: ...
-
-
-maybe_number: Maybe[float] = bad_function().bind_optional(
-    lambda number: number / 2,
-)
-# => Maybe will return Some[float] only if there's a non-None value
-#    Otherwise, will return Nothing
+def favorite_title(reader: str) -> str | None:
+    book_id = favorites.get(reader)
+    if book_id is None:
+        return None
+    return catalog.get(book_id)
 ```
 
-You can be sure that `.bind_optional()` method won't be called for `Nothing`.
-Forget about `None`-related errors forever!
-
-We can also bind a `Optional`-returning function over a container.
-To achieve this, we are going to use `.bind_optional` method.
-
-And here's how your initial refactored code will look:
+With [Maybe](https://returns.readthedocs.io/en/latest/pages/maybe.html),
+the same lookups can be composed. The `@maybe` decorator wraps a book ID in
+`Some` and turns `None` into `Nothing`. The catalog lookup passed to
+`.bind_optional()` runs only when the first lookup found a book ID:
 
 ```python
-user: Optional[User]
+from returns.maybe import Maybe, Nothing, Some, maybe
 
-# Type hint here is optional, it only helps the reader here:
-discount_program: Maybe['DiscountProgram'] = (
-    Maybe
-    .from_optional(
-        user,
-    )
-    .bind_optional(  # This won't be called if `user is None`
-        lambda real_user: real_user.get_balance(),
-    )
-    .bind_optional(  # This won't be called if `real_user.get_balance()` is None
-        lambda balance: balance.credit_amount(),
-    )
-    .bind_optional(  # And so on!
-        lambda credit: choose_discount(credit) if credit > 0 else None,
-    )
-)
+
+@maybe
+def favorite_book(reader: str) -> str | None:
+    return favorites.get(reader)
+
+
+def find_title(reader: str) -> Maybe[str]:
+    return favorite_book(reader).bind_optional(catalog.get)
+
+
+assert find_title('Alice') == Some('Little Women')
+assert find_title('Bob') == Nothing  # Book no longer in the catalog
+assert find_title('Carol') == Nothing  # No favorite selected
 ```
-
-Much better, isn't it?
 
 
 ## RequiresContext container
