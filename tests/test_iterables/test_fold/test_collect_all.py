@@ -1,4 +1,3 @@
-import gc
 import sys
 import warnings
 from collections.abc import Iterable, Sequence
@@ -157,8 +156,7 @@ async def test_collect_all_empty_future_result() -> None:
     with warnings.catch_warnings(record=True) as caught:
         warnings.simplefilter('always', RuntimeWarning)
         assert await Fold.collect_all([], acc) == IOSuccess((1,))
-        gc.collect()
-    assert not any('never awaited' in str(warn.message) for warn in caught)
+    assert not caught
 
 
 @pytest.mark.anyio

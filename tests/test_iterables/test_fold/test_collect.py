@@ -1,4 +1,3 @@
-import gc
 import sys
 import warnings
 from collections.abc import Iterable, Sequence
@@ -171,8 +170,7 @@ async def test_fold_collect_empty_future() -> None:
     with warnings.catch_warnings(record=True) as caught:
         warnings.simplefilter('always', RuntimeWarning)
         assert await Fold.collect([], acc) == IO((1,))
-        gc.collect()
-    assert not any('never awaited' in str(warn.message) for warn in caught)
+    assert not caught
 
 
 @pytest.mark.anyio
