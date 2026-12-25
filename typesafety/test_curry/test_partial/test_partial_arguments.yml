@@ -247,3 +247,28 @@
     reveal_type(bound)  # N: Revealed type is "def (first: int, *, flag: bool =) -> str"
     bound(1, flag=True)
     bound(1, True)  # E: Too many positional arguments  [call-arg]
+
+
+- case: partial_func_keyword_argument
+  disable_cache: false
+  main: |
+    from returns.curry import partial
+
+    def apply(arg: int, func: str) -> float:
+        ...
+
+    reveal_type(partial(apply, func='a'))  # N: Revealed type is "def (arg: int) -> float"
+    reveal_type(partial(apply, 1, func='a'))  # N: Revealed type is "def () -> float"
+    partial(apply, func=1)  # E: Argument 1 to "apply" has incompatible type "int"; expected "str"  [arg-type]
+
+
+- case: partial_without_function
+  disable_cache: false
+  main: |
+    from returns.curry import partial
+
+    def single(arg: int) -> float:
+        ...
+
+    partial()  # E: Too few arguments for "partial"  [call-arg]
+    partial(func=single)  # E: Too few arguments for "partial"  [call-arg]

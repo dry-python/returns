@@ -12,6 +12,10 @@ See [0Ver](https://0ver.org/).
 
 - Fix `@trampoline` losing `@staticmethod` descriptor behavior when applied on
   top of `@staticmethod`
+- Fix `returns.curry.partial` not accepting `func` as a keyword argument
+  for the wrapped function
+- Fix `mypy` plugin crashing with `INTERNAL ERROR` when `partial`
+  is called without a function
 
 
 ## 0.31.0
