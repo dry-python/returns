@@ -6,6 +6,14 @@ incremental in minor, bugfixes only are patches.
 See [0Ver](https://0ver.org/).
 
 
+## WIP
+
+### Bugfixes
+
+- Fix `@trampoline` losing `@staticmethod` descriptor behavior when applied on
+  top of `@staticmethod`
+
+
 ## 0.31.0
 
 ### Features
