@@ -30,6 +30,8 @@ See [0Ver](https://0ver.org/).
   with type variables is passed to another generic function, see #1071
 - Fix `Fold.collect_all` running previous `RequiresContext` based containers
   again after each failed item
+- Fix `Trampoline` losing `self` or `cls` in recursive `@trampoline` methods
+- Fix `@trampoline` failing when applied on top of `@classmethod`
 - Fix `Fold.collect`, `Fold.collect_all` and `Fold.loop` leaving an unawaited
   coroutine for empty iterables of `Future` based containers
 

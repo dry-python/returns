@@ -6,6 +6,33 @@ import pytest
 from returns.trampolines import Trampoline, trampoline
 
 
+class _Counter:
+    class_initial = 3
+
+    def __init__(self, initial: int) -> None:
+        self.initial = initial
+
+    @trampoline
+    def down(self, remaining: int) -> int | Trampoline[int]:
+        if not remaining:
+            return self.initial
+        return Trampoline(self.down, remaining - 1)
+
+    @classmethod
+    @trampoline
+    def class_down(cls, remaining: int) -> int | Trampoline[int]:
+        if not remaining:
+            return cls.class_initial
+        return Trampoline(cls.class_down, remaining - 1)
+
+    @trampoline
+    @classmethod
+    def class_down2(cls, remaining: int) -> int | Trampoline[int]:
+        if not remaining:
+            return cls.class_initial
+        return Trampoline(cls.class_down2, remaining - 1)
+
+
 @trampoline
 def _accumulate(
     numbers: Iterator[int],
@@ -54,3 +81,25 @@ def test_recursion_limit(
     accumulated = trampoline_func(iter(given_range))
 
     assert accumulated == sum(given_range)
+
+
+@pytest.mark.parametrize(
+    ('method', 'expected'),
+    [
+        (_Counter(5).down, 5),
+        (_Counter.class_down, 3),
+        (_Counter.class_down2, 3),
+        (_Counter(5).class_down2, 3),
+    ],
+)
+@pytest.mark.parametrize(
+    'remaining',
+    [0, 1, 2, sys.getrecursionlimit() + 1],
+)
+def test_bound_methods(
+    method: Callable[[int], int],
+    expected: int,
+    remaining: int,
+) -> None:
+    """Test that recursion preserves instance and class bindings."""
+    assert method(remaining) == expected
