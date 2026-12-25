@@ -1,5 +1,6 @@
 from collections.abc import Callable
 from functools import wraps
+from types import MethodType
 from typing import Any, Generic, TypeVar, final
 
 from typing_extensions import ParamSpec
@@ -32,6 +33,8 @@ class Trampoline(Generic[_ReturnType_co]):
     ) -> None:
         """Save function and given arguments."""
         self.func = getattr(func, '_orig_func', func)
+        if isinstance(func, MethodType) and self.func is not func:
+            self.func = MethodType(self.func, func.__self__)
         self.args = args
         self.kwargs = kwargs
 
