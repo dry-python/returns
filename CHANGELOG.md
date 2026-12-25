@@ -50,6 +50,7 @@ See [0Ver](https://0ver.org/).
 
 ### Documentation
 
+- Explain why `IO` has no unwrap method and when to use the escape hatch
 - Explain how to choose between `bind` and the `bind_*` functions
 - Explain variable type annotations in the container basics example
 - Move the `Number` example from the `hypothesis` plugin docs into tests

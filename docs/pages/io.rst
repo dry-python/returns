@@ -391,10 +391,7 @@ Please, note that our ``IO`` implementation is not lazy by design.
 This way when you mark something as ``@impure`` it will work as previously.
 The only thing that changes is the return type.
 
-Instead we offer to use :ref:`unsafe_perform_io`
-to work with ``IO`` and simulate laziness.
-
-But, you can always make your ``IO`` lazy:
+To defer the operation, return a callable instead:
 
 .. code:: python
 
@@ -403,6 +400,34 @@ But, you can always make your ``IO`` lazy:
   >>> assert lazy() == IO(1)
 
 We have decided that it would be better and more familiar for Python devs.
+
+Why isn't there an unwrap method on IO?
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+Consider a function that reads the local date. If it returned a plain
+``date``, a caller could use it in a calculation without seeing that the
+answer can change from one day to the next. Returning ``IO[date]`` keeps
+that dependency visible even after you format the date:
+
+.. code:: python
+
+  >>> from datetime import date
+  >>> from returns.io import IO, impure
+
+  >>> @impure
+  ... def today() -> date:
+  ...     return date.today()
+
+  >>> def format_date(day: IO[date]) -> IO[str]:
+  ...     return day.map(date.isoformat)
+
+  >>> assert format_date(IO(date(2024, 1, 2))) == IO('2024-01-02')
+
+The formatter needs no access to the clock: you can pass either
+``today()`` or a fixed date wrapped in ``IO``. If a framework requires a
+plain string, use :ref:`unsafe_perform_io` at that boundary, rather than
+removing the marker inside the calculation. Unwrapping does not run the
+clock operation; it already happened when ``today()`` was called.
 
 What is the difference between IO[T] and T?
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
