@@ -49,7 +49,8 @@ def analyze(ctx: FunctionContext) -> ProperType:
     And drop some of them from function's signature.
     """
     default_return = get_proper_type(ctx.default_return_type)
-    if not isinstance(default_return, CallableType):
+    # When the function is missing, `mypy` reports the error itself:
+    if not isinstance(default_return, CallableType) or not ctx.arg_types[0]:
         return default_return
 
     function_def = get_proper_type(ctx.arg_types[0][0])

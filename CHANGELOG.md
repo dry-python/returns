@@ -6,6 +6,16 @@ incremental in minor, bugfixes only are patches.
 See [0Ver](https://0ver.org/).
 
 
+## 0.31.1 WIP
+
+### Bugfixes
+
+- Fix `returns.curry.partial` not accepting `func` as a keyword argument
+  for the wrapped function
+- Fix `mypy` plugin crashing with `INTERNAL ERROR` when `partial`
+  is called without a function
+
+
 ## 0.31.0
 
 ### Features
