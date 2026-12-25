@@ -6,10 +6,12 @@ incremental in minor, bugfixes only are patches.
 See [0Ver](https://0ver.org/).
 
 
-## 0.31.1 WIP
+## WIP
 
 ### Bugfixes
 
+- Fix `@trampoline` losing `@staticmethod` descriptor behavior when applied on
+  top of `@staticmethod`
 - Fix `@curry` silently replacing a keyword argument
   that was already passed in a previous call
 
