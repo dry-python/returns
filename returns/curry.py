@@ -175,7 +175,12 @@ def _intermediate_argspec(
     This function is slow. Any optimization ideas are welcome!
     """
     full_args = argspec.args + args
-    full_kwargs = {**argspec.kwargs, **kwargs}
+    full_kwargs = argspec.kwargs
+    for arg_name, arg_value in kwargs.items():
+        # Merging dicts would silently replace the value from previous calls:
+        if arg_name in full_kwargs:
+            raise TypeError(f'multiple values for argument {arg_name!r}')
+        full_kwargs[arg_name] = arg_value
 
     try:
         argspec.signature.bind(*full_args, **full_kwargs)

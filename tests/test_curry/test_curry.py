@@ -81,6 +81,34 @@ def test_two_args():
         factory(1)(2)(3)  # type: ignore
 
 
+@pytest.mark.parametrize('first_kwargs', [{'arg': 1}, {'other': 1}])
+def test_repeated_keyword(first_kwargs: dict[str, int]):
+    """Ensures that an argument cannot be passed again in a later call."""
+
+    @curry
+    def factory(arg: int, other: int) -> tuple[int, int]:
+        return (arg, other)
+
+    curried = factory(**first_kwargs)
+    with pytest.raises(TypeError, match='multiple values for argument'):
+        curried(**first_kwargs)
+    with pytest.raises(TypeError, match='multiple values for argument'):
+        curried(arg=2, other=3)  # type: ignore[call-arg]
+
+
+def test_repeated_star_kwargs():
+    """Ensures that ``**kwargs`` items cannot be passed again either."""
+
+    @curry
+    def factory(arg: int, **kwargs: int) -> tuple[int, dict[str, int]]:
+        return (arg, kwargs)
+
+    curried = factory(extra=1)
+    assert curried(1, other=2) == (1, {'extra': 1, 'other': 2})
+    with pytest.raises(TypeError, match='multiple values for argument'):
+        curried(1, extra=2)
+
+
 def test_star_args():
     """Ensures that it is possible to curry a function with ``*args``."""
 

@@ -6,6 +6,14 @@ incremental in minor, bugfixes only are patches.
 See [0Ver](https://0ver.org/).
 
 
+## 0.31.1 WIP
+
+### Bugfixes
+
+- Fix `@curry` silently replacing a keyword argument
+  that was already passed in a previous call
+
+
 ## 0.31.0
 
 ### Features
