@@ -9,6 +9,7 @@ _ReturnType = TypeVar('_ReturnType')
 
 def partial(
     func: Callable[..., _ReturnType],
+    /,  # We use pos-only here to be able to pass `func=` in `kwargs`.
     *args: Any,
     **kwargs: Any,
 ) -> Callable[..., _ReturnType]:
