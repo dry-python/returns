@@ -30,6 +30,8 @@ See [0Ver](https://0ver.org/).
   with type variables is passed to another generic function, see #1071
 - Fix `Fold.collect_all` running previous `RequiresContext` based containers
   again after each failed item
+- Fix `Fold.collect`, `Fold.collect_all` and `Fold.loop` leaving an unawaited
+  coroutine for empty iterables of `Future` based containers
 
 ### Documentation
 

@@ -1,4 +1,6 @@
+import gc
 import sys
+import warnings
 from collections.abc import Iterable, Sequence
 
 import pytest
@@ -160,6 +162,17 @@ async def test_fold_collect_reader_future_result(subtests):
                 iterable,
                 sequence.from_value(()),
             )(...) == await sequence(...)
+
+
+@pytest.mark.anyio
+async def test_fold_collect_empty_future() -> None:
+    """Empty input leaves no unawaited coroutine in ``Fold.collect``."""
+    acc = Future.from_value((1,))
+    with warnings.catch_warnings(record=True) as caught:
+        warnings.simplefilter('always', RuntimeWarning)
+        assert await Fold.collect([], acc) == IO((1,))
+        gc.collect()
+    assert not any('never awaited' in str(warn.message) for warn in caught)
 
 
 @pytest.mark.anyio
