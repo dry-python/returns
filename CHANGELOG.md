@@ -16,6 +16,8 @@ See [0Ver](https://0ver.org/).
   for the wrapped function
 - Fix `mypy` plugin crashing with `INTERNAL ERROR` when `partial`
   is called without a function
+- Fix `@curry` silently replacing a keyword argument
+  that was already passed in a previous call
 
 
 ## 0.31.0

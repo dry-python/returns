@@ -176,6 +176,12 @@ def _intermediate_argspec(
     This function is slow. Any optimization ideas are welcome!
     """
     full_args = argspec.args + args
+    full_kwargs = argspec.kwargs
+    # Merging dicts would silently replace the values from previous calls:
+    repeated = full_kwargs.keys() & kwargs.keys()
+    if repeated:
+        # Sets are not ordered, `min` keeps the error message stable:
+        raise TypeError(f'multiple values for argument {min(repeated)!r}')
     full_kwargs = {**argspec.kwargs, **kwargs}
 
     try:
