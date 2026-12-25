@@ -4,7 +4,7 @@ requires = ["poetry-core>=2"]
 
 [tool.poetry]
 name = "returns"
-version = "0.30.0"
+version = "0.31.0"
 description = "Make your functions return something meaningful, typed, and safe!"
 license = "BSD-3-Clause"
 
@@ -64,7 +64,7 @@ anyio = "^4.3"
 trio = ">=0.34,<0.36"
 attrs = "^26.1"
 httpx = ">=0.28,<0.30"
-wemake-python-styleguide = "^1.7"
+wemake-python-styleguide = { version = "^1.9", extras = [ "mcp" ] }
 slotscheck = "^0.21"
 ruff = "^0.17"
 pytest-cov = "^7.1"

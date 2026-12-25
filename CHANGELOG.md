@@ -5,7 +5,8 @@ Versions before `1.0.0` are `0Ver`-based:
 incremental in minor, bugfixes only are patches.
 See [0Ver](https://0ver.org/).
 
-## 0.31.0 WIP
+
+## 0.31.0
 
 ### Features
 
@@ -41,6 +42,7 @@ See [0Ver](https://0ver.org/).
 - Explain variable type annotations in the container basics example
 - Move the `Number` example from the `hypothesis` plugin docs into tests
   and include it with `literalinclude`, so it is type-checked and tested
+
 
 ## 0.30.0
 
