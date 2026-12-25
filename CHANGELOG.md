@@ -32,6 +32,8 @@ See [0Ver](https://0ver.org/).
   again after each failed item
 - Fix `Trampoline` losing `self` or `cls` in recursive `@trampoline` methods
 - Fix `@trampoline` failing when applied on top of `@classmethod`
+- Fix `Fold.collect`, `Fold.collect_all` and `Fold.loop` leaving an unawaited
+  coroutine for empty iterables of `Future` based containers
 
 ### Documentation
 
