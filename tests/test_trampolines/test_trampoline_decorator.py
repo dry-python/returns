@@ -32,6 +32,20 @@ class _Counter:
             return cls.class_initial
         return Trampoline(cls.class_down2, remaining - 1)
 
+    @staticmethod
+    @trampoline
+    def static_down(remaining: int) -> int | Trampoline[int]:  # noqa: WPS602
+        if not remaining:
+            return _Counter.class_initial
+        return Trampoline(_Counter.static_down, remaining - 1)
+
+    @trampoline
+    @staticmethod
+    def static_down2(remaining: int) -> int | Trampoline[int]:  # noqa: WPS602
+        if not remaining:
+            return _Counter.class_initial
+        return Trampoline(_Counter.static_down2, remaining - 1)
+
 
 @trampoline
 def _accumulate(
@@ -90,6 +104,10 @@ def test_recursion_limit(
         (_Counter.class_down, 3),
         (_Counter.class_down2, 3),
         (_Counter(5).class_down2, 3),
+        (_Counter.static_down, 3),
+        (_Counter(5).static_down, 3),
+        (_Counter.static_down2, 3),
+        (_Counter(5).static_down2, 3),
     ],
 )
 @pytest.mark.parametrize(
@@ -101,5 +119,11 @@ def test_bound_methods(
     expected: int,
     remaining: int,
 ) -> None:
-    """Test that recursion preserves instance and class bindings."""
+    """Test that recursion preserves instance, class, and static bindings."""
     assert method(remaining) == expected
+
+
+def test_staticmethod_descriptor_preserved() -> None:
+    """Test that ``@trampoline`` over ``@staticmethod`` keeps the descriptor."""
+    assert isinstance(_Counter.__dict__['static_down2'], staticmethod)
+    assert isinstance(_Counter.__dict__['class_down2'], classmethod)
