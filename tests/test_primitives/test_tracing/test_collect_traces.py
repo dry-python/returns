@@ -1,4 +1,4 @@
-from collections.abc import Callable
+from collections.abc import AsyncGenerator, Callable, Generator
 from inspect import FrameInfo
 
 import anyio
@@ -86,4 +86,116 @@ async def test_collect_traces_overlapping_blocks() -> None:
 
     assert len(traces) == 2
     assert all(traces)
+    assert Failure(1).trace is None
+
+
+@pytest.mark.parametrize('container_type', [Failure, IOFailure])
+def test_collect_traces_generator_decorator(
+    container_type: Callable[[int], _Traced],
+) -> None:
+    """Ensures that decorated generator functions collect traces."""
+
+    @collect_traces
+    def factory() -> Generator[_Traced, None, None]:
+        yield container_type(1)
+        yield container_type(2)
+
+    assert factory.__name__ == 'factory'
+    traces = [container.trace for container in factory()]
+    assert all(traces)
+    # Tracing must not leak to the caller between yields:
+    assert container_type(1).trace is None
+
+
+def test_collect_traces_generator_send_and_close() -> None:
+    """Ensures that send() values and close() reach the generator."""
+    events: list[object] = []
+
+    @collect_traces
+    def factory() -> Generator[Failure[int], int, None]:
+        try:
+            received = yield Failure(1)
+            events.append(received)
+            yield Failure(2)
+        finally:
+            events.append('closed')
+
+    generator = factory()
+    assert next(generator).trace
+    assert generator.send(42).trace
+    generator.close()
+    assert events == [42, 'closed']
+    assert Failure(1).trace is None
+
+
+@pytest.mark.anyio
+@pytest.mark.parametrize('container_type', [Failure, IOFailure])
+async def test_collect_traces_async_generator_decorator(
+    container_type: Callable[[int], _Traced],
+) -> None:
+    """Ensures that decorated async generator functions collect traces."""
+
+    @collect_traces
+    async def factory() -> AsyncGenerator[_Traced, None]:
+        yield container_type(1)
+        yield container_type(2)
+
+    assert factory.__name__ == 'factory'
+    traces = [container.trace async for container in factory()]
+    assert all(traces)
+    assert container_type(1).trace is None
+
+
+@pytest.mark.anyio
+async def test_collect_traces_async_generator_ascend_and_aclose() -> None:
+    """Ensures that asend() values and aclose() reach the generator."""
+    events: list[object] = []
+
+    @collect_traces
+    async def factory() -> AsyncGenerator[Failure[int], int]:
+        try:
+            received = yield Failure(1)
+            events.append(received)
+            yield Failure(2)
+        finally:
+            events.append('closed')
+
+    generator = factory()
+    assert (await anext(generator)).trace
+    assert (await generator.asend(42)).trace
+    await generator.aclose()
+    assert events == [42, 'closed']
+    assert Failure(1).trace is None
+
+
+def test_collect_traces_generator_throw() -> None:
+    """Ensures that throw() reaches the generator with tracing on."""
+
+    @collect_traces
+    def factory() -> Generator[Failure[int], None, None]:
+        try:
+            yield Failure(1)
+        except ValueError:
+            yield Failure(2)
+
+    generator = factory()
+    assert next(generator).trace
+    assert generator.throw(ValueError).trace
+    assert Failure(1).trace is None
+
+
+@pytest.mark.anyio
+async def test_collect_traces_async_generator_athrow() -> None:
+    """Ensures that athrow() reaches the generator with tracing on."""
+
+    @collect_traces
+    async def factory() -> AsyncGenerator[Failure[int], None]:
+        try:
+            yield Failure(1)
+        except ValueError:
+            yield Failure(2)
+
+    generator = factory()
+    assert (await anext(generator)).trace
+    assert (await generator.athrow(ValueError)).trace
     assert Failure(1).trace is None

@@ -6,6 +6,14 @@ incremental in minor, bugfixes only are patches.
 See [0Ver](https://0ver.org/).
 
 
+## WIP
+
+### Bugfixes
+
+- Fix `collect_traces` not collecting traces in decorated
+  generator and async generator functions
+
+
 ## 0.31.0
 
 ### Features

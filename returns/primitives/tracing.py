@@ -1,8 +1,14 @@
 import types
-from collections.abc import Callable, Generator
+from collections.abc import AsyncGenerator, Callable, Generator
 from contextlib import AbstractContextManager, contextmanager
 from functools import wraps
-from inspect import FrameInfo, iscoroutinefunction, stack
+from inspect import (
+    FrameInfo,
+    isasyncgenfunction,
+    iscoroutinefunction,
+    isgeneratorfunction,
+    stack,
+)
 from typing import Any, Final, TypeVar, overload
 
 from returns.result import Failure
@@ -73,6 +79,9 @@ def collect_traces(
     """
     if function is None:
         return _patched_get_trace()
+    deferred = _deferred_decorator(function)
+    if deferred is not None:
+        return deferred  # type: ignore[return-value]
     if iscoroutinefunction(function):
         # Keep tracing on while the coroutine runs, not only while it is made:
         @wraps(function)
@@ -82,6 +91,88 @@ def collect_traces(
 
         return decorator  # type: ignore[return-value]
     return _patched_get_trace()(function)
+
+
+def _deferred_decorator(function: Callable) -> Callable | None:
+    """
+    Wrap generator functions, whose bodies run lazily after the call.
+
+    Returns ``None`` for regular functions, which run right away.
+    """
+    if isgeneratorfunction(function):
+
+        @wraps(function)
+        def generator_decorator(*args, **kwargs):
+            return _traced_generator(function(*args, **kwargs))
+
+        return generator_decorator
+    if isasyncgenfunction(function):
+
+        @wraps(function)
+        def async_generator_decorator(*args, **kwargs):
+            return _traced_async_generator(function(*args, **kwargs))
+
+        return async_generator_decorator
+    return None
+
+
+def _traced_generator(
+    generator: Generator[Any, Any, Any],
+) -> Generator[Any, Any, Any]:
+    """
+    Drive a generator with tracing on only while its body runs.
+
+    Entering the patch around each step (instead of around the whole
+    ``yield from``) keeps ``send``/``throw``/``close`` working and
+    does not leak tracing to the caller between yields.
+    """
+    sent: Any = None
+    thrown: BaseException | None = None
+    while True:
+        with _patched_get_trace():
+            try:
+                if thrown is None:
+                    yielded = generator.send(sent)
+                else:
+                    yielded = generator.throw(thrown)
+            except StopIteration as stop:
+                # Preserve the wrapped generator's return value:
+                return stop.value  # noqa: B901
+        thrown = None
+        try:
+            sent = yield yielded
+        except GeneratorExit:
+            with _patched_get_trace():
+                generator.close()
+            raise
+        except BaseException as error:
+            thrown = error
+
+
+async def _traced_async_generator(
+    generator: AsyncGenerator[Any, Any],
+) -> AsyncGenerator[Any, Any]:
+    """Async version of :func:`_traced_generator`."""
+    sent: Any = None
+    thrown: BaseException | None = None
+    while True:
+        with _patched_get_trace():
+            try:
+                if thrown is None:
+                    yielded = await generator.asend(sent)
+                else:
+                    yielded = await generator.athrow(thrown)
+            except StopAsyncIteration:
+                return
+        thrown = None
+        try:
+            sent = yield yielded
+        except GeneratorExit:
+            with _patched_get_trace():
+                await generator.aclose()
+            raise
+        except BaseException as error:
+            thrown = error
 
 
 @contextmanager
