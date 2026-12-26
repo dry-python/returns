@@ -166,3 +166,17 @@
             function: Callable[[_FirstType], _UpdatedType],
         ) -> Kind1[_MappableType, _UpdatedType]:
             ...
+
+
+- case: kinded_method_without_arguments
+  disable_cache: false
+  main: |
+    from returns.io import IO
+    from returns.primitives.hkt import Kind1, kinded
+
+    class Example(object):
+        @kinded
+        def method() -> Kind1[IO, int]:
+            ...
+
+    Example().method()  # E: Kinded method must have at least one argument  [misc]

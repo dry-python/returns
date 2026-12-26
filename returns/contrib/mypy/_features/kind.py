@@ -84,6 +84,10 @@ def dekind(ctx: FunctionContext) -> MypyType:
 
     So, ``dekind(KindN[T, int])`` will fail.
     """
+    # When the argument is missing, `mypy` reports the error itself:
+    if not ctx.arg_types[0]:
+        return ctx.default_return_type
+
     kind = get_proper_type(ctx.arg_types[0][0])
     if not isinstance(kind, Instance) or not kind.args:
         # Not a `KindN` instance: mypy already reports the `arg-type` error.
@@ -149,6 +153,11 @@ def kinded_get_descriptor(ctx: MethodContext) -> MypyType:
     wrapped_method = get_proper_type(ctx.type.args[0])
     assert isinstance(wrapped_method, CallableType)
 
+    if not wrapped_method.arg_types:
+        # `mypy` does not report this error for descriptors:
+        ctx.api.fail(_KindErrors.method_without_self, ctx.context)
+        return AnyType(TypeOfAny.from_error)
+
     self_type = get_proper_type(wrapped_method.arg_types[0])
     signature = bind_self(
         wrapped_method,
@@ -164,6 +173,7 @@ class _KindErrors(StrEnum):
     dekind_not_instance = (
         'dekind must be used with Instance as the first type argument'
     )
+    method_without_self = 'Kinded method must have at least one argument'
 
 
 def _crop_kind_args(

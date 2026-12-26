@@ -76,3 +76,17 @@
     main:6: error: Argument 1 to "convert" has incompatible type "int"; expected "str"  [arg-type]
     main:6: note: Revealed type is "float"
     main:6: error: Argument 1 to "__call__" of "_Pipe" has incompatible type "int"; expected "str"  [arg-type]
+
+
+- case: pipe_call_without_argument
+  disable_cache: false
+  main: |
+    from returns.pipeline import pipe
+
+    def convert(first: str) -> float:
+        ...
+
+    reveal_type(pipe(convert)())
+  out: |
+    main:6: error: Missing positional argument "instance" in call to "__call__" of "_Pipe"  [call-arg]
+    main:6: note: Revealed type is "float"
