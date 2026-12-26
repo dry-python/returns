@@ -31,6 +31,8 @@ See [0Ver](https://0ver.org/).
 - Fix `mypy` plugin crashing with `INTERNAL ERROR` when `curry`, `dekind`,
   or a function created by `pipe` is called without an argument,
   and when a `@kinded` method is defined without `self`
+- Fix `mypy` plugin inferring wrong types for `partial` when several applied
+  arguments share the same type variable, only the last one was used
 
 
 ## 0.31.0
