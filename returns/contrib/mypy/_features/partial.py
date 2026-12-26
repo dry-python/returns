@@ -136,7 +136,12 @@ class _PartialFunctionReducer:
         where each overloaded spec is processed inducidually.
         Then we combine everything back together removing unfit parts.
         """
-        for case_function in self._original.items:
+        for raw_function in self._original.items:
+            # `Unpack` in `*args` and `**kwargs` hides several arguments,
+            # `mypy` splits them on each call, so we need to do the same here:
+            case_function = (
+                raw_function.with_unpacked_kwargs().with_normalized_var_args()
+            )
             fallback, intermediate = self._create_intermediate(case_function)
             self._fallbacks.append(fallback)
 
