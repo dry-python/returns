@@ -4,6 +4,7 @@ from inspect import FrameInfo
 import anyio
 import pytest
 
+from returns.future import FutureResult
 from returns.io import IOFailure, IOResult
 from returns.primitives.tracing import collect_traces
 from returns.result import Failure, Result
@@ -87,3 +88,27 @@ async def test_collect_traces_overlapping_blocks() -> None:
     assert len(traces) == 2
     assert all(traces)
     assert Failure(1).trace is None
+
+
+def test_ioresult_keeps_original_trace() -> None:
+    """Ensures that ``IOResult`` does not replace the trace of a failure."""
+    with collect_traces():
+        failure: Result[int, str] = Failure('a')
+        container = IOResult.from_result(failure)
+        mapped = container.map(str)
+
+    assert failure.trace
+    assert container.trace is failure.trace
+    assert mapped.trace is failure.trace
+    assert container.map(str).trace is failure.trace
+
+
+@pytest.mark.anyio
+async def test_future_result_keeps_original_trace() -> None:
+    """Ensures that awaited ``FutureResult`` has the trace of a failure."""
+    with collect_traces():
+        failure: Result[int, str] = Failure('a')
+        container = await FutureResult.from_result(failure).map(str)
+
+    assert failure.trace
+    assert container.trace is failure.trace
