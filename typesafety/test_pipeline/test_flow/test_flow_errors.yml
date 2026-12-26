@@ -73,6 +73,7 @@
     from returns.pipeline import flow
 
     steps: List[Callable[[int], int]]
+    wrong_steps: List[Callable[[int], str]]
     pair: Tuple[Callable[[int], str], Callable[[int], str]]
 
     def convert(arg: str) -> float:
@@ -80,5 +81,6 @@
 
     flow('a', *steps)  # E: Argument 1 has incompatible type "str"; expected "int"  [arg-type]
     flow(1, *steps, convert)  # E: Argument 1 to "convert" has incompatible type "int"; expected "str"  [arg-type]
+    flow(1, *wrong_steps)  # E: Argument 1 has incompatible type "str"; expected "int"  [arg-type]
     flow(1, *pair)  # E: Argument 1 has incompatible type "str"; expected "int"  [arg-type]
     flow(1, *())  # E: Too few arguments for "flow"  [misc]

@@ -51,11 +51,13 @@
 - case: pipe_unpacked_functions_error
   disable_cache: false
   main: |
-    from typing import Callable, Tuple
+    from typing import Callable, List, Tuple
     from returns.pipeline import pipe
 
+    steps: List[Callable[[int], str]]
     pair: Tuple[Callable[[int], str], Callable[[int], str]]
 
+    pipe(*steps)  # E: Argument 1 has incompatible type "str"; expected "int"  [arg-type]
     pipe(*pair)  # E: Argument 1 has incompatible type "str"; expected "int"  [arg-type]
 
 

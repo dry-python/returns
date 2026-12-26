@@ -58,13 +58,13 @@
     from typing import Any, Callable, List, Tuple
     from returns.pipeline import flow
 
-    steps: List[Callable[[int], str]]
+    steps: List[Callable[[str], str]]
     pair: Tuple[Callable[[int], str], Callable[[str], float]]
     unknown: Any
 
-    reveal_type(flow(1, *steps))  # N: Revealed type is "str"
-    reveal_type(flow('a', len, *steps))  # N: Revealed type is "str"
-    reveal_type(flow(1, *steps, len))  # N: Revealed type is "int"
+    reveal_type(flow('a', *steps))  # N: Revealed type is "str"
+    reveal_type(flow(1, str, *steps))  # N: Revealed type is "str"
+    reveal_type(flow('a', *steps, len))  # N: Revealed type is "int"
     reveal_type(flow(1, *pair))  # N: Revealed type is "float"
     reveal_type(flow(1, *pair, str, *pair[1:]))  # N: Revealed type is "float"
     reveal_type(flow(1, *unknown))  # N: Revealed type is "Any"

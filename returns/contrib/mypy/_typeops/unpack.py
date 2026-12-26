@@ -2,7 +2,13 @@ from collections.abc import Iterable, Iterator
 
 from mypy.argmap import ArgTypeExpander
 from mypy.nodes import ARG_STAR, ArgKind, Expression
-from mypy.types import ProperType, TupleType, get_proper_type
+from mypy.types import (
+    ProperType,
+    TupleType,
+    UnpackType,
+    get_proper_type,
+    get_proper_types,
+)
 from mypy.types import Type as MypyType
 
 from returns.contrib.mypy._structures.types import CallableContext
@@ -16,8 +22,8 @@ def unpack_steps(
     Replaces unpacked ``*functions`` with the functions they contain.
 
     All items of a fixed-length tuple are separate steps.
-    We don't know the length of other iterables,
-    so we use their item type as a single step.
+    We don't know the length of other iterables, so we use their item type
+    as two steps: functions must also accept the result of the previous one.
 
     ``mypy`` repeats an unpacked argument for each parameter that it matches,
     so we also have to skip the repeated ones.
@@ -33,13 +39,26 @@ def unpack_steps(
             yield step_type
 
 
-def _unpack(step_type: ProperType, ctx: CallableContext) -> list[ProperType]:
+def _unpack(
+    step_type: ProperType,
+    ctx: CallableContext,
+) -> Iterator[ProperType]:
+    if isinstance(step_type, TupleType):
+        for tuple_item in get_proper_types(step_type.items):
+            if isinstance(tuple_item, UnpackType):
+                yield from _unpack(get_proper_type(tuple_item.type), ctx)
+            else:
+                yield tuple_item
+        return
+
     checker = ctx.api.expr_checker  # type: ignore
-    expander = ArgTypeExpander(checker.argument_infer_context())
-    length = len(step_type.items) if isinstance(step_type, TupleType) else 1
-    return [
-        get_proper_type(
-            expander.expand_actual_type(step_type, ARG_STAR, None, ARG_STAR),
-        )
-        for _ in range(length)
-    ]
+    iterable_item = get_proper_type(
+        ArgTypeExpander(checker.argument_infer_context()).expand_actual_type(
+            step_type,
+            ARG_STAR,
+            None,
+            ARG_STAR,
+        ),
+    )
+    yield iterable_item
+    yield iterable_item
