@@ -48,6 +48,17 @@
     main:6: error: Argument 1 to "__call__" of "_Pipe" has incompatible type "int"; expected "str"  [arg-type]
 
 
+- case: pipe_unpacked_functions_error
+  disable_cache: false
+  main: |
+    from typing import Callable, Tuple
+    from returns.pipeline import pipe
+
+    pair: Tuple[Callable[[int], str], Callable[[int], str]]
+
+    pipe(*pair)  # E: Argument 1 has incompatible type "str"; expected "int"  [arg-type]
+
+
 - case: pipe_function_without_args_error
   disable_cache: false
   main: |

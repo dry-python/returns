@@ -4,14 +4,12 @@ from typing import TypeAlias, cast, final
 from mypy.argmap import map_actuals_to_formals
 from mypy.constraints import infer_constraints_for_callable
 from mypy.expandtype import expand_type
-from mypy.nodes import ARG_POS, ARG_STAR, ArgKind
+from mypy.nodes import ARG_POS, ArgKind
 from mypy.plugin import FunctionContext
 from mypy.types import (
-    AnyType,
     CallableType,
     FunctionLike,
     ProperType,
-    TypeOfAny,
     TypeVarId,
     get_proper_type,
 )
@@ -116,28 +114,20 @@ class PipelineInference:
         pipeline_kinds: Iterable[ArgKind],
         ctx: CallableContext,
     ) -> ProperType:
-        """
-        Pass pipeline functions to infer them one by one.
-
-        We don't know how many functions are unpacked from ``*functions``,
-        so its result is ``Any``. All other steps are still checked.
-        """
+        """Pass pipeline functions to infer them one by one."""
         parameter = FuncArg(None, self._instance, ARG_POS)
         ret_type = get_proper_type(ctx.default_return_type)
 
         for pipeline, kind in zip(pipeline_types, pipeline_kinds, strict=True):
-            if kind is ARG_STAR:
-                ret_type = AnyType(TypeOfAny.implementation_artifact)
-            else:
-                ret_type = self._proper_type(
-                    analyze_call(
-                        cast(FunctionLike, pipeline),
-                        [parameter],
-                        ctx,
-                        show_errors=True,
-                    ),
-                )
-            parameter = FuncArg(None, ret_type, ARG_POS)
+            ret_type = self._proper_type(
+                analyze_call(
+                    cast(FunctionLike, pipeline),
+                    [parameter],
+                    ctx,
+                    show_errors=True,
+                ),
+            )
+            parameter = FuncArg(None, ret_type, kind)
         return ret_type
 
     def _proper_type(self, typ: MypyType) -> ProperType:

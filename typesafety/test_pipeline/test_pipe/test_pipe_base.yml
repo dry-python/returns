@@ -181,9 +181,10 @@
     from typing import Callable, List, Tuple
     from returns.pipeline import pipe
 
-    steps: List[Callable[[int], int]]
-    pair: Tuple[Callable[[int], str], Callable[[str], int]]
+    steps: List[Callable[[int], str]]
+    pair: Tuple[Callable[[int], str], Callable[[str], float]]
 
-    reveal_type(pipe(*steps)(1))  # N: Revealed type is "Any"
-    reveal_type(pipe(*pair)(1))  # N: Revealed type is "Any"
-    reveal_type(pipe(str, *steps)(1))  # N: Revealed type is "Any"
+    reveal_type(pipe(*steps)(1))  # N: Revealed type is "str"
+    reveal_type(pipe(len, *steps)('a'))  # N: Revealed type is "str"
+    reveal_type(pipe(*pair)(1))  # N: Revealed type is "float"
+    reveal_type(pipe(*pair, str)(1))  # N: Revealed type is "str"

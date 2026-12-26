@@ -69,13 +69,16 @@
 - case: flow_unpacked_functions_error
   disable_cache: false
   main: |
-    from typing import Callable, List
+    from typing import Callable, List, Tuple
     from returns.pipeline import flow
 
     steps: List[Callable[[int], int]]
+    pair: Tuple[Callable[[int], str], Callable[[int], str]]
 
     def convert(arg: str) -> float:
         ...
 
-    flow(1, convert, *steps)  # E: Argument 1 to "convert" has incompatible type "int"; expected "str"  [arg-type]
-    flow(1, *steps, int, convert)  # E: Argument 1 to "convert" has incompatible type "int"; expected "str"  [arg-type]
+    flow('a', *steps)  # E: Argument 1 has incompatible type "str"; expected "int"  [arg-type]
+    flow(1, *steps, convert)  # E: Argument 1 to "convert" has incompatible type "int"; expected "str"  [arg-type]
+    flow(1, *pair)  # E: Argument 1 has incompatible type "str"; expected "int"  [arg-type]
+    flow(1, *())  # E: Too few arguments for "flow"  [misc]

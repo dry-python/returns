@@ -38,8 +38,9 @@ Here's when it works:
 """
 
 from collections.abc import Callable
+from itertools import chain
 
-from mypy.nodes import ARG_POS, ARG_STAR
+from mypy.nodes import ARG_POS
 from mypy.plugin import FunctionContext, MethodContext, MethodSigContext
 from mypy.types import (
     AnyType,
@@ -57,6 +58,7 @@ from mypy.types import Type as MypyType
 from returns.contrib.mypy._typeops.analtype import translate_to_function
 from returns.contrib.mypy._typeops.inference import PipelineInference
 from returns.contrib.mypy._typeops.transform_callable import detach_callable
+from returns.contrib.mypy._typeops.unpack import unpack_steps
 
 
 def analyze(ctx: FunctionContext) -> MypyType:
@@ -65,20 +67,21 @@ def analyze(ctx: FunctionContext) -> MypyType:
     if not isinstance(default_return, Instance):
         return default_return
 
-    if not ctx.arg_types[0]:  # We do require to pass `*functions` arg.
+    arguments = zip(
+        chain.from_iterable(ctx.args),
+        chain.from_iterable(ctx.arg_types),
+        chain.from_iterable(ctx.arg_kinds),
+        strict=True,
+    )
+    arg_types = list(unpack_steps(arguments, ctx))
+    if not arg_types:  # We do require to pass `*functions` arg.
         ctx.api.fail('Too few arguments for "pipe"', ctx.context)
         return default_return
 
-    if any(ARG_STAR in arg_kinds for arg_kinds in ctx.arg_kinds):
-        # We don't know how many functions are unpacked from `*functions`:
-        any_type = AnyType(TypeOfAny.implementation_artifact)
-        return default_return.copy_modified(args=[any_type, any_type])
-
-    arg_types = [arg_type[0] for arg_type in ctx.arg_types if arg_type]
     first_step, last_step = _get_pipeline_def(arg_types, ctx)
-    if not isinstance(first_step, FunctionLike) or not isinstance(
-        last_step, FunctionLike
-    ):
+    if not isinstance(first_step, FunctionLike):
+        return default_return
+    if not isinstance(last_step, FunctionLike):
         return default_return
 
     # Check known step boundaries before a Callable annotation erases them.
@@ -86,7 +89,7 @@ def analyze(ctx: FunctionContext) -> MypyType:
     PipelineInference(
         AnyType(TypeOfAny.implementation_artifact),
     ).from_callable_sequence(
-        get_proper_types(arg_types),
+        arg_types,
         list((ARG_POS,) * len(arg_types)),
         ctx,
     )
@@ -138,11 +141,11 @@ def _unify_type(
 
 
 def _get_pipeline_def(
-    arg_types: list[MypyType],
+    arg_types: list[ProperType],
     ctx: FunctionContext,
 ) -> tuple[ProperType, ProperType]:
-    first_step = get_proper_type(arg_types[0])
-    last_step = get_proper_type(arg_types[-1])
+    first_step = arg_types[0]
+    last_step = arg_types[-1]
 
     if not isinstance(first_step, FunctionLike):
         first_step = translate_to_function(first_step, ctx)
