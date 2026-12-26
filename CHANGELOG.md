@@ -21,6 +21,9 @@ See [0Ver](https://0ver.org/).
   for the wrapped function
 - Fix `mypy` plugin crashing with `INTERNAL ERROR` when `partial`
   is called without a function
+- Fix `mypy` plugin crashing with `INTERNAL ERROR` when `partial` is used
+  with a function that has `**kwargs: Unpack[SomeTypedDict]`
+  or `*args: *tuple[int, str]`
 - Fix `@curry` silently replacing a keyword argument
   that was already passed in a previous call
 - Fix `IOResult.from_result` losing the original `.trace` of a `Failure`,
