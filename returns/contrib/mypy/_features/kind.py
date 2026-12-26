@@ -110,7 +110,11 @@ def kinded(ctx: FunctionContext) -> MypyType:
     ``mypy`` only reports this error for methods without decorators.
     """
     # When the function is missing, `mypy` reports the error itself:
-    if ctx.arg_types[0] and _is_method_without_self(ctx.arg_types[0][0]):
+    if (
+        ctx.arg_types
+        and ctx.arg_types[0]
+        and _is_method_without_self(ctx.arg_types[0][0])
+    ):
         ctx.api.fail(_KindErrors.method_without_self, ctx.context)
     return ctx.default_return_type
 
