@@ -1,0 +1,18 @@
+- case: copy_trace_return_type
+  disable_cache: false
+  main: |
+    from returns.primitives.tracing import copy_trace
+    from returns.result import Failure
+
+    source: Failure[str]
+    target: Failure[int]
+    reveal_type(copy_trace(source, target))  # N: Revealed type is "returns.result.Failure[int]"
+
+
+- case: copy_trace_wrong_argument
+  disable_cache: false
+  main: |
+    from returns.primitives.tracing import copy_trace
+    from returns.result import Failure, Success
+
+    copy_trace(Success(1), Failure(1))  # E: Argument 1 to "copy_trace" has incompatible type "Success[int]"; expected "Failure[Any]"  [arg-type]

@@ -8,6 +8,11 @@ See [0Ver](https://0ver.org/).
 
 ## WIP
 
+### Features
+
+- Adds `returns.primitives.tracing.copy_trace` to copy the trace
+  from one `Failure` to another
+
 ### Bugfixes
 
 - Fix `@trampoline` losing `@staticmethod` descriptor behavior when applied on
