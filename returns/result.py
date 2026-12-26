@@ -365,6 +365,10 @@ class Failure(Result[Any, _ErrorType_co]):  # noqa: WPS338
         super().__setstate__(state)
         object.__setattr__(self, '_trace', None)
 
+    def __replace__(self, /, **changes: Any) -> 'Failure[Any]':
+        """Supports ``copy.replace`` with ``inner_value`` on Python 3.13+."""
+        return Failure(**{'inner_value': self._inner_value, **changes})
+
     if not TYPE_CHECKING:  # noqa: WPS604  # pragma: no branch
 
         def alt(self, function):
@@ -427,6 +431,10 @@ class Success(Result[_ValueType_co, Any]):
     def __init__(self, inner_value: _ValueType_co) -> None:
         """Success constructor."""
         super().__init__(inner_value)
+
+    def __replace__(self, /, **changes: Any) -> 'Success[Any]':
+        """Supports ``copy.replace`` with ``inner_value`` on Python 3.13+."""
+        return Success(**{'inner_value': self._inner_value, **changes})
 
     if not TYPE_CHECKING:  # noqa: WPS604  # pragma: no branch
 

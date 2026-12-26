@@ -73,3 +73,11 @@
     from returns.result import Success
 
     reveal_type(Success(1).swap())  # N: Revealed type is "returns.result.Result[Any, int]"
+
+
+- case: success_replace
+  disable_cache: false
+  main: |
+    from returns.result import Success
+
+    reveal_type(Success(1).__replace__(inner_value='a'))  # N: Revealed type is "returns.result.Success[Any]"

@@ -33,6 +33,8 @@ See [0Ver](https://0ver.org/).
 
 - Adds missing type annotations
 - Adds `mypy>=1.19,<2.6` support
+- Adds `copy.replace` support for `Some`, `Success`, and `Failure`
+  on `python3.13+`
 
 ### Bugfixes
 

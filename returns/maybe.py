@@ -416,6 +416,10 @@ class Some(Maybe[_ValueType_co]):
         """Some constructor."""
         super().__init__(inner_value)
 
+    def __replace__(self, /, **changes: Any) -> 'Some[Any]':
+        """Supports ``copy.replace`` with ``inner_value`` on Python 3.13+."""
+        return Some(**{'inner_value': self._inner_value, **changes})
+
     if not TYPE_CHECKING:  # noqa: WPS604  # pragma: no branch
 
         def bind(self, function):
