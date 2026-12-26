@@ -141,3 +141,115 @@
     main:17: note: Revealed type is "def () -> str | int"
     main:19: note: Revealed type is "str | int"
     main:20: note: Revealed type is "int | str"
+
+
+- case: partial_shared_type_variable
+  disable_cache: false
+  main: |
+    from returns.curry import partial
+    from typing import TypeVar
+
+    T = TypeVar('T')
+
+    def choose(on_true: T, on_false: T, condition: bool) -> T:
+        ...
+
+    def get_or(source: dict[str, T], default: T, key: str) -> T:
+        ...
+
+    name: str
+    prices: dict[str, float]
+
+    reveal_type(partial(choose, name, None))
+    reveal_type(partial(choose, None, name))
+    reveal_type(partial(choose, on_false=None, on_true=name))
+    reveal_type(partial(choose, name, name))
+    reveal_type(partial(get_or, prices, 0))
+    reveal_type(partial(get_or, prices, default=0))
+    partial(choose, None, name)(True).upper()
+  out: |
+    main:15: note: Revealed type is "def (condition: bool) -> str | None"
+    main:16: note: Revealed type is "def (condition: bool) -> str | None"
+    main:17: note: Revealed type is "def (*, condition: bool) -> str | None"
+    main:18: note: Revealed type is "def (condition: bool) -> str"
+    main:19: note: Revealed type is "def (key: str) -> float"
+    main:20: note: Revealed type is "def (*, key: str) -> float"
+    main:21: error: Item "None" of "str | None" has no attribute "upper"  [union-attr]
+
+
+- case: partial_shared_type_variable_remains_generic
+  disable_cache: false
+  main: |
+    from returns.curry import partial
+    from typing import TypeVar
+
+    A = TypeVar('A')
+    B = TypeVar('B')
+
+    def pair(first: A, second: A, other: B) -> tuple[A, B]:
+        ...
+
+    name: str
+
+    reveal_type(partial(pair, None, name))
+  out: |
+    main:12: note: Revealed type is "def [B] (other: B) -> tuple[str | None, B]"
+
+
+- case: partial_shared_type_variable_overload
+  disable_cache: false
+  main: |
+    from returns.curry import partial
+    from typing import TypeVar, overload
+
+    T = TypeVar('T')
+
+    @overload
+    def choose(first: T, second: T, index: int) -> T:
+        ...
+
+    @overload
+    def choose(first: T, second: T, index: str) -> list[T]:
+        ...
+
+    def choose(first, second, index):
+        ...
+
+    name: str
+
+    reveal_type(partial(choose, None, name))
+  out: |
+    main:19: note: Revealed type is "Overload(def (index: int) -> str | None, def (index: str) -> list[str | None])"
+
+
+- case: partial_generic_function_argument
+  disable_cache: false
+  main: |
+    from collections.abc import Callable
+    from returns.curry import partial
+    from typing import TypeVar
+
+    A = TypeVar('A')
+    B = TypeVar('B')
+
+    def apply(function: Callable[[A], B], argument: A) -> B:
+        ...
+
+    def identity(argument: A) -> A:
+        ...
+
+    def choose(
+        first: Callable[[A], B],
+        second: Callable[[A], B],
+        argument: A,
+    ) -> B:
+        ...
+
+    def show(argument: int) -> str:
+        ...
+
+    reveal_type(partial(apply, identity))
+    reveal_type(partial(choose, identity, show))
+  out: |
+    main:24: note: Revealed type is "def [A] (argument: A) -> A"
+    main:25: note: Revealed type is "def (argument: int) -> str"

@@ -2,10 +2,11 @@ from collections.abc import Iterable, Mapping
 from typing import TypeAlias, cast, final
 
 from mypy.argmap import map_actuals_to_formals
-from mypy.constraints import infer_constraints_for_callable
+from mypy.constraints import Constraint, infer_constraints_for_callable
 from mypy.expandtype import expand_type
 from mypy.nodes import ARG_POS, ArgKind
 from mypy.plugin import FunctionContext
+from mypy.solve import solve_constraints
 from mypy.types import (
     CallableType,
     FunctionLike,
@@ -90,8 +91,41 @@ class CallableInference:
             formal_to_actual=formal_to_actual,
             context=checker.argument_infer_context(),
         )
+        return self._solve_constraints(constraints)
+
+    def _solve_constraints(self, constraints: list[Constraint]) -> _Constraints:
+        """
+        Finds a single type for each ``typevar`` from all its constraints.
+
+        Several arguments can share the same type variable.
+        In this case we need a type that fits all of them, not just the last.
+        """
+        # Generic functions passed as arguments bring their own type variables,
+        # solving such constraints would lose them, so we use them as is:
+        generic = {
+            constraint.type_var
+            for constraint in constraints
+            if constraint.extra_tvars
+        }
+        # Type variables without constraints must stay generic,
+        # that's why we do not use `self._fallback.variables` here:
+        type_vars = {
+            constraint.type_var: constraint.origin_type_var
+            for constraint in constraints
+            if constraint.type_var not in generic
+        }
+        solutions = dict(
+            zip(
+                type_vars,
+                solve_constraints(list(type_vars.values()), constraints)[0],
+                strict=True,
+            ),
+        )
         return {
-            constraint.type_var: constraint.target for constraint in constraints
+            constraint.type_var: (
+                solutions.get(constraint.type_var) or constraint.target
+            )
+            for constraint in constraints
         }
 
 
