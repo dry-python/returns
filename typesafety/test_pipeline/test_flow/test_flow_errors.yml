@@ -64,3 +64,18 @@
     main:6: error: Missing positional argument "other" in call to "convert"  [call-arg]
     main:6: error: Argument 1 to "convert" has incompatible type "int"; expected "str"  [arg-type]
     main:6: note: Revealed type is "float"
+
+
+- case: flow_unpacked_functions_error
+  disable_cache: false
+  main: |
+    from typing import Callable, List
+    from returns.pipeline import flow
+
+    steps: List[Callable[[int], int]]
+
+    def convert(arg: str) -> float:
+        ...
+
+    flow(1, convert, *steps)  # E: Argument 1 to "convert" has incompatible type "int"; expected "str"  [arg-type]
+    flow(1, *steps, int, convert)  # E: Argument 1 to "convert" has incompatible type "int"; expected "str"  [arg-type]

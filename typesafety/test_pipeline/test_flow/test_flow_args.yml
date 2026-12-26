@@ -50,3 +50,18 @@
             identity,
         )
     )
+
+
+- case: flow_unpacked_functions
+  disable_cache: false
+  main: |
+    from typing import Callable, List, Tuple
+    from returns.pipeline import flow
+
+    steps: List[Callable[[int], int]]
+    pair: Tuple[Callable[[int], str], Callable[[str], int]]
+
+    reveal_type(flow(1, *steps))  # N: Revealed type is "Any"
+    reveal_type(flow(1, *pair))  # N: Revealed type is "Any"
+    reveal_type(flow(1, str, *steps))  # N: Revealed type is "Any"
+    reveal_type(flow(1, *steps, str))  # N: Revealed type is "str"

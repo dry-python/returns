@@ -39,7 +39,7 @@ Here's when it works:
 
 from collections.abc import Callable
 
-from mypy.nodes import ARG_POS
+from mypy.nodes import ARG_POS, ARG_STAR
 from mypy.plugin import FunctionContext, MethodContext, MethodSigContext
 from mypy.types import (
     AnyType,
@@ -69,11 +69,16 @@ def analyze(ctx: FunctionContext) -> MypyType:
         ctx.api.fail('Too few arguments for "pipe"', ctx.context)
         return default_return
 
+    if any(ARG_STAR in arg_kinds for arg_kinds in ctx.arg_kinds):
+        # We don't know how many functions are unpacked from `*functions`:
+        any_type = AnyType(TypeOfAny.implementation_artifact)
+        return default_return.copy_modified(args=[any_type, any_type])
+
     arg_types = [arg_type[0] for arg_type in ctx.arg_types if arg_type]
     first_step, last_step = _get_pipeline_def(arg_types, ctx)
-    if not isinstance(first_step, FunctionLike):
-        return default_return
-    if not isinstance(last_step, FunctionLike):
+    if not isinstance(first_step, FunctionLike) or not isinstance(
+        last_step, FunctionLike
+    ):
         return default_return
 
     # Check known step boundaries before a Callable annotation erases them.

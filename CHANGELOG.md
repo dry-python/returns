@@ -24,6 +24,8 @@ See [0Ver](https://0ver.org/).
 - Fix `mypy` plugin crashing with `INTERNAL ERROR` when `partial` is used
   with a function that has `**kwargs: Unpack[SomeTypedDict]`
   or `*args: *tuple[int, str]`
+- Fix `mypy` plugin reporting a false `not callable` error when `flow`
+  or `pipe` is used with unpacked `*functions`
 - Fix `@curry` silently replacing a keyword argument
   that was already passed in a previous call
 - Fix `IOResult.from_result` losing the original `.trace` of a `Failure`,
