@@ -166,3 +166,33 @@
             function: Callable[[_FirstType], _UpdatedType],
         ) -> Kind1[_MappableType, _UpdatedType]:
             ...
+
+
+- case: kinded_method_without_arguments
+  disable_cache: false
+  main: |
+    from returns.io import IO
+    from returns.primitives.hkt import Kind1, kinded
+
+    class Example(object):
+        @kinded  # E: Method must have at least one argument. Did you forget the "self" argument?  [misc]
+        def method() -> Kind1[IO, int]:
+            ...
+
+    reveal_type(Example().method())  # N: Revealed type is "returns.io.IO[int]"
+
+
+- case: kinded_static_method_without_arguments
+  disable_cache: false
+  main: |
+    from returns.io import IO
+    from returns.primitives.hkt import Kind1, kinded
+
+    class Example(object):
+        @staticmethod
+        @kinded
+        def method() -> Kind1[IO, int]:
+            ...
+
+    reveal_type(Example.method())  # N: Revealed type is "returns.io.IO[int]"
+    reveal_type(Example().method())  # N: Revealed type is "returns.io.IO[int]"

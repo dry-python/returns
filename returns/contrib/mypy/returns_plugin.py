@@ -63,6 +63,7 @@ class _ReturnsPlugin(Plugin):
         _consts.TYPED_FLOW_FUNCTION: flow.analyze,
         _consts.TYPED_PIPE_FUNCTION: pipe.analyze,
         _consts.TYPED_KIND_DEKIND: kind.dekind,
+        _consts.TYPED_KIND_KINDED: kind.kinded,
     }
 
     _method_sig_hook_plugins: ClassVar[Mapping[str, _MethodSigCallback]] = {

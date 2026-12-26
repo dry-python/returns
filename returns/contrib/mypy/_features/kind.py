@@ -2,6 +2,7 @@ from collections.abc import Sequence
 from enum import StrEnum, unique
 
 from mypy.checkmember import analyze_member_access
+from mypy.nodes import FuncDef
 from mypy.plugin import (
     AttributeContext,
     FunctionContext,
@@ -84,6 +85,10 @@ def dekind(ctx: FunctionContext) -> MypyType:
 
     So, ``dekind(KindN[T, int])`` will fail.
     """
+    # When the argument is missing, `mypy` reports the error itself:
+    if not ctx.arg_types[0]:
+        return ctx.default_return_type
+
     kind = get_proper_type(ctx.arg_types[0][0])
     if not isinstance(kind, Instance) or not kind.args:
         # Not a `KindN` instance: mypy already reports the `arg-type` error.
@@ -96,6 +101,22 @@ def dekind(ctx: FunctionContext) -> MypyType:
         return AnyType(TypeOfAny.from_error)
 
     return kind_inst.copy_modified(args=_crop_kind_args(kind))
+
+
+def kinded(ctx: FunctionContext) -> MypyType:
+    """
+    Checks that methods decorated with ``@kinded`` have ``self`` or ``cls``.
+
+    ``mypy`` only reports this error for methods without decorators.
+    """
+    # When the function is missing, `mypy` reports the error itself:
+    if (
+        ctx.arg_types
+        and ctx.arg_types[0]
+        and _is_method_without_self(ctx.arg_types[0][0])
+    ):
+        ctx.api.fail(_KindErrors.method_without_self, ctx.context)
+    return ctx.default_return_type
 
 
 @asserts_fallback_to_any
@@ -149,6 +170,10 @@ def kinded_get_descriptor(ctx: MethodContext) -> MypyType:
     wrapped_method = get_proper_type(ctx.type.args[0])
     assert isinstance(wrapped_method, CallableType)
 
+    if not wrapped_method.arg_types:
+        # It is a `@staticmethod`, or `@kinded` has already reported the error:
+        return ctx.type
+
     self_type = get_proper_type(wrapped_method.arg_types[0])
     signature = bind_self(
         wrapped_method,
@@ -164,6 +189,24 @@ class _KindErrors(StrEnum):
     dekind_not_instance = (
         'dekind must be used with Instance as the first type argument'
     )
+    method_without_self = (
+        'Method must have at least one argument. '
+        'Did you forget the "self" argument?'
+    )
+
+
+def _is_method_without_self(function: MypyType) -> bool:
+    """Tells whether a regular method or a class method has no arguments."""
+    function_type = get_proper_type(function)
+    if not isinstance(function_type, CallableType):
+        return False
+
+    method = function_type.definition
+    if not isinstance(method, FuncDef) or not method.info or method.is_static:
+        return False
+
+    # We need the type from the definition, bound methods do not have `self`:
+    return isinstance(method.type, CallableType) and not method.type.arg_types
 
 
 def _crop_kind_args(

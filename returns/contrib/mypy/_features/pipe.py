@@ -100,7 +100,8 @@ def analyze(ctx: FunctionContext) -> MypyType:
 
 def infer(ctx: MethodContext) -> MypyType:
     """This hook helps when we finally call the created pipeline."""
-    if not isinstance(ctx.type, Instance):
+    # When the argument is missing, `mypy` reports the error itself:
+    if not isinstance(ctx.type, Instance) or not ctx.arg_types[0]:
         return ctx.default_return_type
 
     pipeline_functions = get_proper_types(ctx.type.args[2:])
