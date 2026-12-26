@@ -272,3 +272,61 @@
 
     partial()  # E: Too few arguments for "partial"  [call-arg]
     partial(func=single)  # E: Too few arguments for "partial"  [call-arg]
+
+
+- case: partial_unpacked_kwargs
+  disable_cache: false
+  main: |
+    from typing import TypedDict, Unpack
+    from returns.curry import partial
+
+    class Options(TypedDict):
+        flag: bool
+        name: str
+
+    def multiple(arg: int, **kwargs: Unpack[Options]) -> float:
+        ...
+
+    reveal_type(partial(multiple, 1))  # N: Revealed type is "def (*, flag: bool, name: str) -> float"
+    reveal_type(partial(multiple, flag=True))  # N: Revealed type is "def (arg: int, *, name: str) -> float"
+    reveal_type(partial(multiple, 1, flag=True, name=''))  # N: Revealed type is "def () -> float"
+    reveal_type(partial(multiple, 1)(flag=True, name=''))  # N: Revealed type is "float"
+    partial(multiple, 1)(flag=True)  # E: Missing named argument "name" for "multiple"  [call-arg]
+    partial(multiple, 1, flag=1)  # E: Argument 2 to "multiple" has incompatible type "int"; expected "bool"  [arg-type]
+    partial(multiple, 1, other=1)  # E: Unexpected keyword argument "other" for "multiple"  [call-arg]
+
+
+- case: partial_unpacked_optional_kwargs
+  disable_cache: false
+  main: |
+    from typing import NotRequired, TypedDict, Unpack
+    from returns.curry import partial
+
+    class Options(TypedDict):
+        flag: bool
+        name: NotRequired[str]
+
+    def multiple(arg: int, **kwargs: Unpack[Options]) -> float:
+        ...
+
+    reveal_type(partial(multiple, 1))  # N: Revealed type is "def (*, flag: bool, name: str =) -> float"
+    reveal_type(partial(multiple, 1, name=''))  # N: Revealed type is "def (*, flag: bool) -> float"
+
+
+- case: partial_unpacked_args
+  disable_cache: false
+  main: |
+    from returns.curry import partial
+
+    def multiple(*args: *tuple[int, str]) -> float:
+        ...
+
+    def variadic(*args: *tuple[int, *tuple[str, ...]]) -> float:
+        ...
+
+    reveal_type(partial(multiple, 1))  # N: Revealed type is "def (str) -> float"
+    reveal_type(partial(multiple, 1, 'a'))  # N: Revealed type is "def () -> float"
+    partial(multiple, 'a')  # E: Argument 1 to "multiple" has incompatible type "str"; expected "int"  [arg-type]
+
+    reveal_type(partial(variadic, 1))  # N: Revealed type is "def (*args: str) -> float"
+    reveal_type(partial(variadic, 1, 'a', 'b'))  # N: Revealed type is "def (*args: str) -> float"
