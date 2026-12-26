@@ -76,6 +76,25 @@ Or as a decorator:
   /usr/lib/python3.8/contextlib.py:75 in `inner`
   /example_folder/example.py:1 in `<module>`
 
+A new ``Failure`` gets its own trace. If you replace one ``Failure`` with
+another one and want to keep the trace of the original, use
+:func:`copy_trace <returns.primitives.tracing.copy_trace>`:
+
+.. code:: python
+
+  >>> from returns.primitives.tracing import collect_traces, copy_trace
+  >>> from returns.result import Failure
+
+  >>> def add_context(failure: Failure[str]) -> Failure[str]:
+  ...     return copy_trace(failure, Failure('Config: ' + failure.failure()))
+
+  >>> with collect_traces():
+  ...     original = Failure('file is missing')
+  ...     with_context = add_context(original)
+
+  >>> assert with_context == Failure('Config: file is missing')
+  >>> assert with_context.trace == original.trace
+
 .. warning::
 
   Activating trace can make your program noticeably slower if it has many points where ``Failure`` is often created.

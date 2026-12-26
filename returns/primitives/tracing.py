@@ -8,6 +8,7 @@ from typing import Any, Final, TypeVar, overload
 from returns.result import Failure
 
 _FunctionType = TypeVar('_FunctionType', bound=Callable)
+_ErrorType = TypeVar('_ErrorType')
 
 
 class _TracingState:
@@ -82,6 +83,37 @@ def collect_traces(
 
         return decorator  # type: ignore[return-value]
     return _patched_get_trace()(function)
+
+
+def copy_trace(
+    source: Failure[Any],
+    target: Failure[_ErrorType],
+) -> Failure[_ErrorType]:
+    """
+    Creates a new failure with the error of ``target`` and trace of ``source``.
+
+    It is useful when one failure is replaced with another one,
+    but the trace should still show where the original failure was created.
+
+    .. code:: python
+
+        >>> from returns.primitives.tracing import collect_traces, copy_trace
+        >>> from returns.result import Failure
+
+        >>> with collect_traces():
+        ...     original = Failure('404')
+        >>> converted = copy_trace(original, Failure(404))
+
+        >>> assert converted == Failure(404)
+        >>> assert converted.trace == original.trace
+
+    Both arguments stay unchanged, because containers are immutable.
+    When ``source`` does not have a trace, the result does not have it either.
+
+    """
+    container = Failure(target.failure())
+    object.__setattr__(container, '_trace', source.trace)  # noqa: PLC2801
+    return container
 
 
 @contextmanager

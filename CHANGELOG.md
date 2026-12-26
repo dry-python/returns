@@ -8,6 +8,11 @@ See [0Ver](https://0ver.org/).
 
 ## WIP
 
+### Features
+
+- Adds `returns.primitives.tracing.copy_trace` to copy the trace
+  from one `Failure` to another
+
 ### Bugfixes
 
 - Fix `@trampoline` losing `@staticmethod` descriptor behavior when applied on
@@ -18,6 +23,8 @@ See [0Ver](https://0ver.org/).
   is called without a function
 - Fix `@curry` silently replacing a keyword argument
   that was already passed in a previous call
+- Fix `IOResult.from_result` losing the original `.trace` of a `Failure`,
+  it also affected `IOResult.map` and awaited `FutureResult`
 
 
 ## 0.31.0
