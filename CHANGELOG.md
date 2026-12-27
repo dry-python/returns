@@ -37,6 +37,7 @@ See [0Ver](https://0ver.org/).
   arguments share the same type variable, only the last one was used
 - Fix `collect_traces` not collecting traces in decorated
   generator and async generator functions
+- Fix `hypothesis` plugin never generating `Nothing` for types like `Maybe[int]`
 
 
 ## 0.31.0
