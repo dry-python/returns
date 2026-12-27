@@ -1,4 +1,4 @@
-from returns.functions import compose
+from returns.functions import compose, compose0
 
 
 def _first(argument: int) -> str:
@@ -15,3 +15,12 @@ def test_function_composition():
 
     assert second_after_first(1) is True
     assert second_after_first(0) is True
+
+
+def test_zero_argument_composition():
+    """The first function runs once per call."""
+    numbers = [1, 0]
+    composed = compose0(numbers.pop, _first)
+
+    assert composed() == '0'
+    assert composed() == '1'

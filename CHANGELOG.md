@@ -10,6 +10,8 @@ See [0Ver](https://0ver.org/).
 
 ### Features
 
+- Add `returns.functions.compose0` for composing a zero-argument function
+  with a function of one argument
 - Adds `returns.primitives.tracing.copy_trace` to copy the trace
   from one `Failure` to another
 

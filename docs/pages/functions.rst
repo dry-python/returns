@@ -35,6 +35,21 @@ Only works with regular functions (not async).
   Or use manual annotations with ``Callable`` type.
 
 
+compose0
+--------
+
+Use ``compose0`` when the first function takes no arguments.
+Each call runs the first function and passes its result to the second.
+
+.. code:: python
+
+  >>> from returns.functions import compose0
+  >>> values = iter((1, 2))
+  >>> next_string = compose0(lambda: next(values), str)
+  >>> assert next_string() == '1'
+  >>> assert next_string() == '2'
+
+
 identity
 --------
 

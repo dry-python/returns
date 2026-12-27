@@ -51,6 +51,14 @@ def compose(
     return lambda argument: second(first(argument))
 
 
+def compose0(
+    first: Callable[[], _SecondType],
+    second: Callable[[_SecondType], _ThirdType],
+) -> Callable[[], _ThirdType]:
+    """Compose a zero-argument function with a function of one argument."""
+    return lambda: second(first())
+
+
 def tap(
     function: Callable[[_FirstType], Any],
 ) -> Callable[[_FirstType], _FirstType]:
