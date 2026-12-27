@@ -96,3 +96,11 @@
   out: |
     main:7: note: Revealed type is "Never"
     main:7: error: Argument 1 to "dekind" has incompatible type "T"; expected "KindN[Never, Never, Never, Never]"  [arg-type]
+
+
+- case: dekind_without_argument
+  disable_cache: false
+  main: |
+    from returns.primitives.hkt import dekind
+
+    dekind()  # E: Missing positional argument "kind" in call to "dekind"  [call-arg]

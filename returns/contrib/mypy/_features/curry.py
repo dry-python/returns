@@ -28,6 +28,10 @@ _RawArgTree = list[list[list[FuncArg]]]
 def analyze(ctx: FunctionContext) -> MypyType:
     """Returns proper type for curried functions."""
     default_return = get_proper_type(ctx.default_return_type)
+    # When the function is missing, `mypy` reports the error itself:
+    if not ctx.arg_types[0]:
+        return default_return
+
     arg_type = get_proper_type(ctx.arg_types[0][0])
     if not isinstance(arg_type, CallableType):
         return default_return

@@ -1,9 +1,10 @@
 from collections.abc import Iterator
 from itertools import starmap
-from typing import Final, final
+from typing import Final, cast, final
 
 from mypy.nodes import ARG_STAR, ARG_STAR2
 from mypy.plugin import FunctionContext
+from mypy.typeops import get_type_vars
 from mypy.types import (
     CallableType,
     FunctionLike,
@@ -12,6 +13,7 @@ from mypy.types import (
     ProperType,
     TypeType,
     get_proper_type,
+    remove_dups,
 )
 
 from returns.contrib.mypy._structures.args import FuncArg
@@ -19,7 +21,6 @@ from returns.contrib.mypy._typeops.analtype import (
     analyze_call,
     safe_translate_to_function,
 )
-from returns.contrib.mypy._typeops.inference import CallableInference
 from returns.contrib.mypy._typeops.transform_callable import (
     Functions,
     Intermediate,
@@ -49,7 +50,8 @@ def analyze(ctx: FunctionContext) -> ProperType:
     And drop some of them from function's signature.
     """
     default_return = get_proper_type(ctx.default_return_type)
-    if not isinstance(default_return, CallableType):
+    # When the function is missing, `mypy` reports the error itself:
+    if not isinstance(default_return, CallableType) or not ctx.arg_types[0]:
         return default_return
 
     function_def = get_proper_type(ctx.arg_types[0][0])
@@ -135,7 +137,12 @@ class _PartialFunctionReducer:
         where each overloaded spec is processed inducidually.
         Then we combine everything back together removing unfit parts.
         """
-        for case_function in self._original.items:
+        for raw_function in self._original.items:
+            # `Unpack` in `*args` and `**kwargs` hides several arguments,
+            # `mypy` splits them on each call, so we need to do the same here:
+            case_function = (
+                raw_function.with_unpacked_kwargs().with_normalized_var_args()
+            )
             fallback, intermediate = self._create_intermediate(case_function)
             self._fallbacks.append(fallback)
 
@@ -168,11 +175,10 @@ class _PartialFunctionReducer:
         intermediate: CallableType,
         fallback: CallableType,
     ) -> CallableType:
-        partial = CallableInference(
+        partial = self._infer_type_vars(
             Functions(case_function, intermediate).diff(self._applied_args),
-            self._ctx,
-            fallback=fallback,
-        ).from_usage(self._applied_args)
+            fallback,
+        )
 
         if case_function.is_generic():
             # We can deal with really different `case_function` over here.
@@ -190,6 +196,40 @@ class _PartialFunctionReducer:
             # Regular functions are also untouched by this.
             return detach_callable(partial)
         return partial.copy_modified(variables=[])
+
+    def _infer_type_vars(
+        self,
+        partial: CallableType,
+        fallback: CallableType,
+    ) -> CallableType:
+        """
+        Infers type variables of the new partial from the applied arguments.
+
+        We ask ``mypy`` to check a call of a function that takes
+        the applied arguments and returns the new partial.
+        This way everything is inferred just like in a regular call.
+        """
+        factory = fallback.copy_modified(
+            ret_type=partial.copy_modified(variables=[]),
+            # Type variables that are only used in the remaining arguments
+            # must stay generic, so we don't ask `mypy` to infer them.
+            # The order is important for the inference:
+            variables=remove_dups([
+                type_var
+                for arg_type in fallback.arg_types
+                for type_var in get_type_vars(arg_type)
+            ]),
+            # Classes can only return their instances:
+            fallback=self._default_return_type.fallback,
+        )
+        checked = analyze_call(
+            factory,
+            self._applied_args,
+            self._ctx,
+            show_errors=True,
+            use_type_context=False,
+        )
+        return cast(CallableType, get_proper_type(checked.ret_type))
 
     def _create_new_partial(self) -> ProperType:
         """

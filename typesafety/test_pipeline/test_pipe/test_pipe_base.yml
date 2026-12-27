@@ -173,3 +173,18 @@
 
     r: IOResult[int, str]
     reveal_type(pipe(bind_result(test), bind_result(second))(r))  # N: Revealed type is "returns.io.IOResult[bool, str]"
+
+
+- case: pipe_unpacked_functions
+  disable_cache: false
+  main: |
+    from typing import Callable, List, Tuple
+    from returns.pipeline import pipe
+
+    steps: List[Callable[[str], str]]
+    pair: Tuple[Callable[[int], str], Callable[[str], float]]
+
+    reveal_type(pipe(*steps)('a'))  # N: Revealed type is "str"
+    reveal_type(pipe(str, *steps)(1))  # N: Revealed type is "str"
+    reveal_type(pipe(*pair)(1))  # N: Revealed type is "float"
+    reveal_type(pipe(*pair, str)(1))  # N: Revealed type is "str"

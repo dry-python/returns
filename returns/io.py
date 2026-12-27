@@ -755,7 +755,10 @@ class IOResult(  # type: ignore[type-var]
         """
         if isinstance(inner_value, Success):
             return IOSuccess(inner_value._inner_value)  # noqa: SLF001
-        return IOFailure(inner_value._inner_value)  # type: ignore[arg-type]  # noqa: SLF001
+        container = IOFailure(inner_value._inner_value)  # noqa: SLF001
+        # Original `Failure` has the trace of the place it was created at:
+        object.__setattr__(container, '_inner_value', inner_value)  # noqa: PLC2801
+        return container  # type: ignore[return-value]
 
     @classmethod
     def from_ioresult(

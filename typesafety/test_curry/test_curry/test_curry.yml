@@ -114,3 +114,11 @@
     reveal_type(zero(1, 2.0)(kw=True))  # N: Revealed type is "str"
     reveal_type(zero(1)(2.0)(kw=True))  # N: Revealed type is "str"
     reveal_type(zero(1, 2.0, kw=True))  # N: Revealed type is "str"
+
+
+- case: curry_without_function
+  disable_cache: false
+  main: |
+    from returns.curry import curry
+
+    curry()  # E: Missing positional argument "function" in call to "curry"  [call-arg]

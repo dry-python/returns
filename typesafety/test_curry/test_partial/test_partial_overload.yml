@@ -169,3 +169,26 @@
     main:30: note: Revealed type is "def [B] (b: list[B]) -> str | B"
     main:31: note: Revealed type is "def () -> float | str"
     main:32: note: Revealed type is "def () -> str | float"
+
+
+- case: partial_overload_unpacked_kwargs
+  disable_cache: false
+  main: |
+    from typing import TypedDict, Unpack, overload
+    from returns.curry import partial
+
+    class Options(TypedDict):
+        flag: bool
+        name: str
+
+    @overload
+    def multiple(arg: int, **kwargs: Unpack[Options]) -> int: ...
+
+    @overload
+    def multiple(arg: str, **kwargs: Unpack[Options]) -> str: ...
+
+    def multiple(arg, **kwargs):
+        ...
+
+    reveal_type(partial(multiple, 1))  # N: Revealed type is "def (*, flag: bool, name: str) -> int"
+    reveal_type(partial(multiple, flag=True))  # N: Revealed type is "Overload(def (arg: int, *, name: str) -> int, def (arg: str, *, name: str) -> str)"
