@@ -26,6 +26,7 @@ def analyze_call(
     ctx: CallableContext,
     *,
     show_errors: Literal[True],
+    use_type_context: bool = ...,
 ) -> CallableType: ...
 
 
@@ -36,6 +37,7 @@ def analyze_call(
     ctx: CallableContext,
     *,
     show_errors: bool,
+    use_type_context: bool = ...,
 ) -> CallableType | None: ...
 
 
@@ -45,6 +47,7 @@ def analyze_call(
     ctx: CallableContext,
     *,
     show_errors: bool,
+    use_type_context: bool = True,
 ) -> CallableType | None:
     """
     Analyzes function call based on passed arguments.
@@ -54,8 +57,13 @@ def analyze_call(
 
     We also allow to return ``None`` instead of showing errors.
     This might be helpful for cases when we run intermediate analysis.
+
+    The expected type of the current expression affects the inference.
+    Use ``use_type_context=False`` to only look at the passed arguments.
     """
     checker = ctx.api.expr_checker  # type: ignore[attr-defined]
+    type_context = checker.type_context[-1] if use_type_context else None
+    checker.type_context.append(type_context)
     with checker.msg.filter_errors(save_filtered_errors=True) as local_errors:
         _return_type, checked_function = checker.check_call(
             function,
@@ -64,6 +72,8 @@ def analyze_call(
             ctx.context,
             [arg.name for arg in args],
         )
+
+    checker.type_context.pop()
 
     if not show_errors and local_errors.has_new_errors():  # noqa: WPS441
         return None
