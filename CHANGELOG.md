@@ -36,6 +36,10 @@ See [0Ver](https://0ver.org/).
 - Fix `mypy` plugin inferring wrong types for `partial` when several applied
   arguments share the same type variable, only the last one was used
 - Fix `hypothesis` plugin never generating `Nothing` for types like `Maybe[int]`
+- Fix `mypy` plugin reporting a false error when the result of pointfree `bind`,
+  `lash`, `apply`, `unify`, `bind_async`, `compose_result`, `cond`,
+  or `managed` is used as a regular `Callable`,
+  for example: `map(bind(function), containers)`
 
 
 ## 0.31.0

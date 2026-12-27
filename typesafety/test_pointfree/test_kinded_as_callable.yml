@@ -1,0 +1,89 @@
+- case: pointfree_bind_with_builtin_map
+  disable_cache: false
+  main: |
+    from typing import Iterable
+    from returns.pointfree import bind
+    from returns.result import ResultE, safe
+
+    @safe
+    def first(arg: int) -> str:
+        ...
+
+    @safe
+    def second(arg: str) -> int:
+        ...
+
+    def consume(results: Iterable[ResultE[int]]) -> None:
+        ...
+
+    consume(map(bind(second), map(first, range(3))))
+    reveal_type(list(map(bind(second), map(first, range(3)))))  # N: Revealed type is "list[returns.result.Result[int, Exception]]"
+
+
+- case: pointfree_functions_as_callable
+  disable_cache: false
+  main: |
+    from typing import Callable
+    from returns.future import FutureResult
+    from returns.io import IOResult
+    from returns.maybe import Maybe
+    from returns.pipeline import managed
+    from returns.pointfree import (
+        apply, bind, bind_async, compose_result, cond, lash, unify,
+    )
+    from returns.result import Result
+
+    def to_result(arg: int) -> Result[str, ValueError]:
+        ...
+
+    def rescue(arg: ValueError) -> Result[int, KeyError]:
+        ...
+
+    async def to_future(arg: int) -> FutureResult[str, ValueError]:
+        ...
+
+    def compose(arg: Result[int, ValueError]) -> IOResult[str, ValueError]:
+        ...
+
+    def use(arg: int) -> IOResult[str, ValueError]:
+        ...
+
+    def release(
+        arg: int, result: Result[str, ValueError],
+    ) -> IOResult[None, ValueError]:
+        ...
+
+    wrapped: Maybe[Callable[[int], str]]
+
+    x1: Callable[[Maybe[int]], Maybe[str]] = apply(wrapped)
+    x2: Callable[[Result[int, ValueError]], Result[str, ValueError]] = bind(to_result)
+    x3: Callable[[FutureResult[int, ValueError]], FutureResult[str, ValueError]] = bind_async(to_future)
+    x4: Callable[[IOResult[int, ValueError]], IOResult[str, ValueError]] = compose_result(compose)
+    x5: Callable[[bool], Result[int, str]] = cond(Result, 1, 'a')
+    x6: Callable[[Result[int, ValueError]], Result[int, KeyError]] = lash(rescue)
+    x7: Callable[[Result[int, KeyError]], Result[str, KeyError | ValueError]] = unify(to_result)
+    x8: Callable[[IOResult[int, ValueError]], IOResult[str, ValueError]] = managed(use, release)
+
+    wrong: Callable[[Result[int, ValueError]], Result[int, ValueError]] = bind(to_result)
+  out: |
+    main:42: error: Incompatible types in assignment (expression has type "Kinded[Callable[[KindN[Result[Any, Any], int, ValueError, Never]], Result[str, ValueError]]]", variable has type "Callable[[Result[int, ValueError]], Result[int, ValueError]]")  [assignment]
+    main:42: note: "Kinded[Callable[[KindN[Result[Any, Any], int, ValueError, Never]], Result[str, ValueError]]].__call__" has type "Callable[[KindN[Result[Any, Any], int, ValueError, Never]], Result[str, ValueError]]"
+
+
+- case: pointfree_bind_custom_type_as_callable
+  disable_cache: false
+  main: |
+    from typing import Callable, TypeVar
+    from returns.interfaces.bindable import Bindable1
+    from returns.pointfree import bind
+    from returns.primitives.hkt import SupportsKind1
+
+    V = TypeVar('V')
+
+    class MyOwn(SupportsKind1['MyOwn', V], Bindable1[V]):
+        ...
+
+    def test(arg: int) -> MyOwn[str]:
+        ...
+
+    function: Callable[[MyOwn[int]], MyOwn[str]] = bind(test)
