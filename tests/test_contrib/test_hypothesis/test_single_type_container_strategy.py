@@ -1,12 +1,12 @@
 from typing import Any
 
 import pytest
-from hypothesis import given
+from hypothesis import find, given
 from hypothesis import strategies as st
 
 from returns.future import Future
 from returns.io import IO
-from returns.maybe import Maybe, Some
+from returns.maybe import Maybe, Nothing, Some
 
 _CONTAINERS = (Maybe[int], IO[int], Future[int])
 
@@ -27,3 +27,10 @@ def test_parameterized_maybe_uses_its_value_type(container: Maybe[int]) -> None:
     """Ensures ``Maybe[int]`` generates integers inside ``Some``."""
     if isinstance(container, Some):
         assert isinstance(container.unwrap(), int)
+
+
+@pytest.mark.parametrize('container_type', [Maybe[int], Maybe[str]])
+def test_parameterized_maybe_generates_nothing(container_type: Any) -> None:
+    """Ensures ``Nothing`` is generated for non-optional value types."""
+    strategy = st.from_type(container_type)
+    assert find(strategy, lambda container: container == Nothing) == Nothing

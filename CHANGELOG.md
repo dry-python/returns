@@ -35,6 +35,7 @@ See [0Ver](https://0ver.org/).
   and when a `@kinded` method is defined without `self`
 - Fix `mypy` plugin inferring wrong types for `partial` when several applied
   arguments share the same type variable, only the last one was used
+- Fix `hypothesis` plugin never generating `Nothing` for types like `Maybe[int]`
 
 
 ## 0.31.0
