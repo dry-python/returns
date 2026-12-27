@@ -59,7 +59,8 @@ def strategy_from_container(
             strategies.append(
                 st.builds(
                     container_type.from_optional,
-                    st.from_type(value_type),
+                    # Values like ``int`` can never produce ``Nothing``:
+                    st.none() | st.from_type(value_type),
                 )
             )
         return st.one_of(*strategies)
