@@ -36,6 +36,8 @@ See [0Ver](https://0ver.org/).
 - Fix `mypy` plugin inferring wrong types for `partial` when several applied
   arguments share the same type variable, only the last one was used
 - Fix `hypothesis` plugin never generating `Nothing` for types like `Maybe[int]`
+- Fix `mypy` plugin losing `ParamSpec` and `TypeVarTuple` variables in `partial`,
+  `curry`, and `pipe`, it caused false errors for calls like `pipe(safe)(func)`
 
 
 ## 0.31.0

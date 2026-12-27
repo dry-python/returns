@@ -297,3 +297,50 @@
     main:74: note: Revealed type is "def (second: def (str) -> str, argument: str) -> str"
     main:75: note: Revealed type is "def (argument: str) -> str"
     main:76: note: Revealed type is "def (argument: str) -> str"
+
+
+- case: partial_param_spec
+  disable_cache: false
+  main: |
+    from collections.abc import Callable
+    from typing import Concatenate, ParamSpec, TypeVar
+    from returns.curry import partial
+
+    P = ParamSpec('P')
+    T = TypeVar('T')
+
+    def retry(times: int, function: Callable[P, T]) -> Callable[P, list[T]]:
+        ...
+
+    def inject(
+        env: str,
+        function: Callable[Concatenate[int, P], T],
+    ) -> Callable[P, T]:
+        ...
+
+    def example(a: int, b: str = '') -> float:
+        ...
+
+    reveal_type(partial(retry, 1))
+    reveal_type(partial(retry, 1)(example))
+    reveal_type(partial(inject, '')(example))
+  out: |
+    main:20: note: Revealed type is "def [P, T] (function: def (*P.args, **P.kwargs) -> T) -> def (*P.args, **P.kwargs) -> list[T]"
+    main:21: note: Revealed type is "def (a: int, b: str =) -> list[float]"
+    main:22: note: Revealed type is "def (b: str =) -> float"
+
+
+- case: partial_type_var_tuple
+  disable_cache: false
+  main: |
+    from returns.curry import partial
+    from typing_extensions import TypeVarTuple, Unpack
+
+    Ts = TypeVarTuple('Ts')
+
+    def multiple(first: int, *args: Unpack[Ts]) -> tuple[Unpack[Ts]]:
+        ...
+
+    x: str
+    y: int
+    reveal_type(partial(multiple, 1)(x, y))  # N: Revealed type is "tuple[str, int]"
