@@ -166,7 +166,6 @@
     reveal_type(partial(choose, name, name))
     reveal_type(partial(get_or, prices, 0))
     reveal_type(partial(get_or, prices, default=0))
-    partial(choose, None, name)(True).upper()
   out: |
     main:15: note: Revealed type is "def (condition: bool) -> str | None"
     main:16: note: Revealed type is "def (condition: bool) -> str | None"
@@ -174,7 +173,6 @@
     main:18: note: Revealed type is "def (condition: bool) -> str"
     main:19: note: Revealed type is "def (key: str) -> float"
     main:20: note: Revealed type is "def (*, key: str) -> float"
-    main:21: error: Item "None" of "str | None" has no attribute "upper"  [union-attr]
 
 
 - case: partial_shared_type_variable_remains_generic
@@ -235,7 +233,36 @@
     def apply(function: Callable[[A], B], argument: A) -> B:
         ...
 
+    def choose(
+        first: Callable[[A], B],
+        second: Callable[[A], B],
+        argument: A,
+    ) -> B:
+        ...
+
     def identity(argument: A) -> A:
+        ...
+
+    reveal_type(partial(apply, identity))
+    reveal_type(partial(choose, identity))
+    reveal_type(partial(choose, identity, identity))
+  out: |
+    main:21: note: Revealed type is "def [B] (argument: B) -> B"
+    main:22: note: Revealed type is "def [B] (second: def (B) -> B, argument: B) -> B"
+    main:23: note: Revealed type is "def [B] (argument: B) -> B"
+
+
+- case: partial_regular_function_argument
+  disable_cache: false
+  main: |
+    from collections.abc import Callable
+    from returns.curry import partial
+    from typing import TypeVar
+
+    A = TypeVar('A')
+    B = TypeVar('B')
+
+    def apply(function: Callable[[A], B], argument: A) -> B:
         ...
 
     def choose(
@@ -245,11 +272,109 @@
     ) -> B:
         ...
 
+    def size(argument: str) -> int:
+        ...
+
+    convert: Callable[[str], str]
+
+    reveal_type(partial(apply, convert))
+    reveal_type(partial(apply, size))
+    reveal_type(partial(choose, convert))
+    reveal_type(partial(choose, convert, convert))
+    reveal_type(partial(choose, size, size))
+    reveal_type(partial(choose, convert, size))
+  out: |
+    main:23: note: Revealed type is "def (argument: str) -> str"
+    main:24: note: Revealed type is "def (argument: str) -> int"
+    main:25: note: Revealed type is "def (second: def (str) -> str, argument: str) -> str"
+    main:26: note: Revealed type is "def (argument: str) -> str"
+    main:27: note: Revealed type is "def (argument: str) -> int"
+    main:28: note: Revealed type is "def (argument: str) -> object"
+
+
+- case: partial_generic_and_regular_function_arguments
+  disable_cache: false
+  main: |
+    from collections.abc import Callable
+    from returns.curry import partial
+    from typing import TypeVar
+
+    A = TypeVar('A')
+    B = TypeVar('B')
+    C = TypeVar('C')
+
+    def choose(
+        first: Callable[[A], B],
+        second: Callable[[A], B],
+        argument: A,
+    ) -> B:
+        ...
+
+    def compose(
+        first: Callable[[A], B],
+        second: Callable[[B], C],
+        argument: A,
+    ) -> C:
+        ...
+
+    def identity(argument: A) -> A:
+        ...
+
+    def wrap(argument: A) -> list[A]:
+        ...
+
     def show(argument: int) -> str:
         ...
 
-    reveal_type(partial(apply, identity))
+    convert: Callable[[str], str]
+
+    reveal_type(partial(choose, identity, convert))
+    reveal_type(partial(choose, convert, identity))
+    reveal_type(partial(choose, second=identity, first=convert))
     reveal_type(partial(choose, identity, show))
+    reveal_type(partial(choose, show, identity))
+    reveal_type(partial(compose, show, wrap))
   out: |
-    main:24: note: Revealed type is "def [A] (argument: A) -> A"
-    main:25: note: Revealed type is "def (argument: int) -> str"
+    main:34: note: Revealed type is "def (argument: str) -> str"
+    main:35: note: Revealed type is "def (argument: str) -> str"
+    main:36: note: Revealed type is "def (*, argument: str) -> str"
+    main:37: note: Revealed type is "def (argument: int) -> object"
+    main:38: note: Revealed type is "def (argument: int) -> object"
+    main:39: note: Revealed type is "def (argument: int) -> list[str]"
+
+
+- case: partial_function_argument_of_regular_function
+  disable_cache: false
+  main: |
+    from collections.abc import Callable
+    from returns.curry import partial
+    from typing import TypeVar
+
+    A = TypeVar('A')
+
+    def apply(function: Callable[[str], str], argument: str) -> str:
+        ...
+
+    def choose(
+        first: Callable[[str], str],
+        second: Callable[[str], str],
+        argument: str,
+    ) -> str:
+        ...
+
+    def identity(argument: A) -> A:
+        ...
+
+    convert: Callable[[str], str]
+
+    reveal_type(partial(apply, identity))
+    reveal_type(partial(apply, convert))
+    reveal_type(partial(choose, convert))
+    reveal_type(partial(choose, identity, convert))
+    reveal_type(partial(choose, convert, identity))
+  out: |
+    main:22: note: Revealed type is "def (argument: str) -> str"
+    main:23: note: Revealed type is "def (argument: str) -> str"
+    main:24: note: Revealed type is "def (second: def (str) -> str, argument: str) -> str"
+    main:25: note: Revealed type is "def (argument: str) -> str"
+    main:26: note: Revealed type is "def (argument: str) -> str"

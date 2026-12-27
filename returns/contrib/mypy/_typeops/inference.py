@@ -2,8 +2,13 @@ from collections.abc import Iterable, Mapping
 from typing import TypeAlias, cast, final
 
 from mypy.argmap import map_actuals_to_formals
-from mypy.constraints import Constraint, infer_constraints_for_callable
-from mypy.expandtype import expand_type
+from mypy.constraints import (
+    SUBTYPE_OF,
+    SUPERTYPE_OF,
+    Constraint,
+    infer_constraints_for_callable,
+)
+from mypy.expandtype import expand_type, freshen_all_functions_type_vars
 from mypy.nodes import ARG_POS, ArgKind
 from mypy.plugin import FunctionContext
 from mypy.solve import solve_constraints
@@ -85,7 +90,12 @@ class CallableInference:
         )
         constraints = infer_constraints_for_callable(
             self._fallback,
-            arg_types=[arg.type for arg in applied_args],
+            # The same generic function can be passed several times,
+            # its type variables must be different each time:
+            arg_types=[
+                freshen_all_functions_type_vars(arg.type)
+                for arg in applied_args
+            ],
             arg_kinds=kinds,
             arg_names=[arg.name for arg in applied_args],
             formal_to_actual=formal_to_actual,
@@ -100,33 +110,62 @@ class CallableInference:
         Several arguments can share the same type variable.
         In this case we need a type that fits all of them, not just the last.
         """
-        # Generic functions passed as arguments bring their own type variables,
-        # solving such constraints would lose them, so we use them as is:
-        generic = {
-            constraint.type_var
-            for constraint in constraints
-            if constraint.extra_tvars
-        }
         # Type variables without constraints must stay generic,
         # that's why we do not use `self._fallback.variables` here:
         type_vars = {
             constraint.type_var: constraint.origin_type_var
             for constraint in constraints
-            if constraint.type_var not in generic
         }
-        solutions = dict(
-            zip(
-                type_vars,
-                solve_constraints(list(type_vars.values()), constraints)[0],
-                strict=True,
-            ),
+        # Generic functions passed as arguments bring their own type variables,
+        # only the polymorphic solver can keep or solve them:
+        is_polymorphic = any(
+            constraint.extra_tvars for constraint in constraints
         )
+        if is_polymorphic:
+            constraints = [*constraints, *self._known_bounds(constraints)]
+
+        solutions, _ = solve_constraints(
+            list(type_vars.values()),
+            constraints,
+            allow_polymorphic=is_polymorphic,
+        )
+        solved = dict(zip(type_vars, solutions, strict=True))
         return {
             constraint.type_var: (
-                solutions.get(constraint.type_var) or constraint.target
+                solved[constraint.type_var] or constraint.target
             )
             for constraint in constraints
         }
+
+    def _known_bounds(self, constraints: list[Constraint]) -> list[Constraint]:
+        """
+        Fixes argument types that are known from non-generic functions.
+
+        The polymorphic solver might start with the return type. For example,
+        ``Callable[[A], B]`` that is used for both ``def (T) -> T``
+        and ``def (int) -> str`` would have ``B = str`` and ``A = Never``.
+        We need to say that ``A`` is ``int`` to have ``B = object`` instead.
+        """
+        known = [
+            constraint
+            for constraint in constraints
+            if not constraint.extra_tvars
+        ]
+        type_vars = {
+            constraint.type_var: constraint.origin_type_var
+            for constraint in known
+            if constraint.op == SUBTYPE_OF
+        }
+        solutions, _ = solve_constraints(list(type_vars.values()), known)
+        return [
+            Constraint(type_var, SUPERTYPE_OF, solution)
+            for type_var, solution in zip(
+                type_vars.values(),
+                solutions,
+                strict=True,
+            )
+            if solution is not None
+        ]
 
 
 @final
