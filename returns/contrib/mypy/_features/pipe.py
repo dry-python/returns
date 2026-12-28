@@ -39,6 +39,7 @@ Here's when it works:
 
 from collections.abc import Callable
 from itertools import chain
+from typing import TypeGuard
 
 from mypy.nodes import ARG_POS
 from mypy.plugin import FunctionContext, MethodContext, MethodSigContext
@@ -79,9 +80,9 @@ def analyze(ctx: FunctionContext) -> MypyType:
         return default_return
 
     first_step, last_step = _get_pipeline_def(arg_types, ctx)
-    if not isinstance(first_step, FunctionLike):
+    if not _is_step(first_step):
         return default_return
-    if not isinstance(last_step, FunctionLike):
+    if not _is_step(last_step):
         return default_return
 
     # Check known step boundaries before a Callable annotation erases them.
@@ -127,6 +128,13 @@ def signature(ctx: MethodSigContext) -> CallableType:
     return detach_callable(ctx.default_signature)
 
 
+def _is_step(step: ProperType) -> TypeGuard[FunctionLike | AnyType]:
+    """``Any`` is a valid step, unless it is a result of an error."""
+    if isinstance(step, AnyType):
+        return step.type_of_any != TypeOfAny.from_error
+    return isinstance(step, FunctionLike)
+
+
 def _get_first_arg_type(case: CallableType) -> MypyType:
     """Function might not have args at all."""
     if case.arg_types:
@@ -135,9 +143,11 @@ def _get_first_arg_type(case: CallableType) -> MypyType:
 
 
 def _unify_type(
-    function: FunctionLike,
+    function: FunctionLike | AnyType,
     fetch_type: Callable[[CallableType], MypyType],
 ) -> MypyType:
+    if isinstance(function, AnyType):
+        return function
     return UnionType.make_union([fetch_type(case) for case in function.items])
 
 
