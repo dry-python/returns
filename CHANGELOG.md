@@ -15,6 +15,8 @@ See [0Ver](https://0ver.org/).
 
 ### Bugfixes
 
+- Fix `mypy` plugin inferring `Never` for `pipe` when its first
+  or last function is `Any`
 - Fix `@trampoline` losing `@staticmethod` descriptor behavior when applied on
   top of `@staticmethod`
 - Fix `returns.curry.partial` not accepting `func` as a keyword argument
