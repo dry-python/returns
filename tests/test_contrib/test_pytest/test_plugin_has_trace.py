@@ -248,3 +248,31 @@ def test_identity_closure_failed_assert_trace(
         returns.assert_trace(container_type, _first_not_comparable_function),
     ):
         _second_not_comparable_function(container_type, 1)
+
+
+@pytest.mark.parametrize(
+    ('desired_type', 'expected_name'),
+    [
+        (Success, 'Success'),
+        (Failure, 'Failure'),
+        (IOSuccess, 'IOSuccess'),
+        (IOFailure, 'IOFailure'),
+    ],
+)
+def test_failed_assert_trace_message(
+    desired_type,
+    expected_name,
+    returns: ReturnsAsserts,
+):
+    """Test that the failure message names the expected container."""
+    with (
+        pytest.raises(
+            pytest.fail.Exception,
+            match=f'^No container {expected_name} was created$',
+        ),
+        returns.assert_trace(desired_type, _create_container_function),
+    ):
+        _create_container_function(
+            Failure if desired_type is Success else Success,
+            1,
+        )

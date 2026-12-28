@@ -76,9 +76,12 @@ class ReturnsAsserts:
         except _DesiredFunctionFound:
             pass  # noqa: WPS420
         else:
-            pytest.fail(
-                f'No container {type(trace_type).__name__} was created',
+            trace_name = getattr(
+                trace_type,
+                '__name__',
+                type(trace_type).__name__,
             )
+            pytest.fail(f'No container {trace_name} was created')
         finally:
             sys.settrace(old_tracer)
 
