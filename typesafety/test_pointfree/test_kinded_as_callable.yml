@@ -1,0 +1,114 @@
+- case: pointfree_functions_as_callable
+  disable_cache: false
+  main: |
+    from typing import Callable, Iterable, TypeVar
+    from returns.future import FutureResult
+    from returns.interfaces.bindable import Bindable1
+    from returns.io import IOResult
+    from returns.maybe import Maybe
+    from returns.pipeline import managed
+    from returns.pointfree import (
+        apply, bind, bind_async, compose_result, cond, lash, unify,
+    )
+    from returns.primitives.hkt import SupportsKind1
+    from returns.result import Result, ResultE, safe
+
+    V = TypeVar('V')
+
+    class MyOwn(SupportsKind1['MyOwn', V], Bindable1[V]):
+        ...
+
+    def to_result(arg: int) -> Result[str, ValueError]:
+        ...
+
+    def to_own(arg: int) -> MyOwn[str]:
+        ...
+
+    def rescue(arg: ValueError) -> Result[int, KeyError]:
+        ...
+
+    async def to_future(arg: int) -> FutureResult[str, ValueError]:
+        ...
+
+    def compose(arg: Result[int, ValueError]) -> IOResult[str, ValueError]:
+        ...
+
+    def use(arg: int) -> IOResult[str, ValueError]:
+        ...
+
+    def release(
+        arg: int, result: Result[str, ValueError],
+    ) -> IOResult[None, ValueError]:
+        ...
+
+    @safe
+    def first(arg: int) -> str:
+        ...
+
+    @safe
+    def second(arg: str) -> int:
+        ...
+
+    def consume(results: Iterable[ResultE[int]]) -> None:
+        ...
+
+    wrapped: Maybe[Callable[[int], str]]
+    maybes: list[Maybe[int]]
+    results: list[Result[int, ValueError]]
+    key_errors: list[Result[int, KeyError]]
+    futures: list[FutureResult[int, ValueError]]
+    ioresults: list[IOResult[int, ValueError]]
+    owns: list[MyOwn[int]]
+
+    # Types of the functions:
+    reveal_type(apply(wrapped))
+    reveal_type(bind(to_result))
+    reveal_type(bind(to_own))
+    reveal_type(bind_async(to_future))
+    reveal_type(compose_result(compose))
+    reveal_type(cond(Result, 1, 'a'))
+    reveal_type(cond(Maybe, 1))
+    reveal_type(lash(rescue))
+    reveal_type(unify(to_result))
+    reveal_type(managed(use, release))
+
+    # Used as regular callables:
+    reveal_type(list(map(apply(wrapped), maybes)))
+    reveal_type(list(map(bind(to_result), results)))
+    reveal_type(list(map(bind(to_own), owns)))
+    reveal_type(list(map(bind_async(to_future), futures)))
+    reveal_type(list(map(compose_result(compose), ioresults)))
+    reveal_type(list(map(cond(Result, 1, 'a'), [True])))
+    reveal_type(list(map(cond(Maybe, 1), [True])))
+    reveal_type(list(map(lash(rescue), results)))
+    reveal_type(list(map(unify(to_result), key_errors)))
+    reveal_type(list(map(managed(use, release), ioresults)))
+    reveal_type(list(map(bind(second), map(first, range(3)))))
+    consume(map(bind(second), map(first, range(3))))
+
+    # Wrong return type:
+    wrong: Callable[[Result[int, ValueError]], Result[int, ValueError]] = bind(to_result)
+  out: |
+    main:61: note: Revealed type is "returns.primitives.hkt.Kinded[def (returns.primitives.hkt.KindN[returns.maybe.Maybe[Any], int, Never, Never]) -> returns.maybe.Maybe[str]]"
+    main:62: note: Revealed type is "returns.primitives.hkt.Kinded[def (returns.primitives.hkt.KindN[returns.result.Result[Any, Any], int, ValueError, Never]) -> returns.result.Result[str, ValueError]]"
+    main:63: note: Revealed type is "returns.primitives.hkt.Kinded[def (returns.primitives.hkt.KindN[main.MyOwn[Any], int, Never, Never]) -> main.MyOwn[str]]"
+    main:64: note: Revealed type is "returns.primitives.hkt.Kinded[def (returns.primitives.hkt.KindN[returns.future.FutureResult[Any, Any], int, ValueError, Never]) -> returns.future.FutureResult[str, ValueError]]"
+    main:65: note: Revealed type is "returns.primitives.hkt.Kinded[def (returns.primitives.hkt.KindN[returns.io.IOResult[Any, Any], int, ValueError, Never]) -> returns.io.IOResult[str, ValueError]]"
+    main:66: note: Revealed type is "returns.primitives.hkt.Kinded[def (bool) -> returns.result.Result[int, str]]"
+    main:67: note: Revealed type is "returns.primitives.hkt.Kinded[def [_ErrorType] (bool) -> returns.maybe.Maybe[int]]"
+    main:68: note: Revealed type is "returns.primitives.hkt.Kinded[def (returns.primitives.hkt.KindN[returns.result.Result[Any, Any], int, ValueError, Never]) -> returns.result.Result[int, KeyError]]"
+    main:69: note: Revealed type is "returns.primitives.hkt.Kinded[def [_SecondType, _ThirdType] (returns.primitives.hkt.KindN[returns.result.Result[Any, Any], int, _SecondType, _ThirdType]) -> returns.result.Result[str, _SecondType | ValueError]]"
+    main:70: note: Revealed type is "returns.primitives.hkt.Kinded[def (returns.primitives.hkt.KindN[returns.io.IOResult[Any, Any], int, ValueError, Never]) -> returns.io.IOResult[str, ValueError]]"
+    main:73: note: Revealed type is "list[returns.maybe.Maybe[str]]"
+    main:74: note: Revealed type is "list[returns.result.Result[str, ValueError]]"
+    main:75: note: Revealed type is "list[main.MyOwn[str]]"
+    main:76: note: Revealed type is "list[returns.future.FutureResult[str, ValueError]]"
+    main:77: note: Revealed type is "list[returns.io.IOResult[str, ValueError]]"
+    main:78: note: Revealed type is "list[returns.result.Result[int, str]]"
+    main:79: note: Revealed type is "list[returns.maybe.Maybe[int]]"
+    main:80: note: Revealed type is "list[returns.result.Result[int, KeyError]]"
+    main:81: note: Revealed type is "list[returns.result.Result[str, KeyError | ValueError]]"
+    main:82: note: Revealed type is "list[returns.io.IOResult[str, ValueError]]"
+    main:83: note: Revealed type is "list[returns.result.Result[int, Exception]]"
+    main:87: error: Incompatible types in assignment (expression has type "Kinded[Callable[[KindN[Result[Any, Any], int, ValueError, Never]], Result[str, ValueError]]]", variable has type "Callable[[Result[int, ValueError]], Result[int, ValueError]]")  [assignment]
+    main:87: note: "Kinded[Callable[[KindN[Result[Any, Any], int, ValueError, Never]], Result[str, ValueError]]].__call__" has type "Callable[[KindN[Result[Any, Any], int, ValueError, Never]], Result[str, ValueError]]"

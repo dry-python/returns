@@ -23,6 +23,7 @@ from mypy.types import (
 )
 from mypy.types import Type as MypyType
 
+from returns.contrib.mypy._consts import TYPED_KINDN
 from returns.contrib.mypy._typeops.fallback import asserts_fallback_to_any
 from returns.contrib.mypy._typeops.visitor import translate_kind_instance
 
@@ -117,6 +118,42 @@ def kinded(ctx: FunctionContext) -> MypyType:
     ):
         ctx.api.fail(_KindErrors.method_without_self, ctx.context)
     return ctx.default_return_type
+
+
+def kinded_factory(ctx: FunctionContext) -> MypyType:
+    """
+    Reveals the return type of functions created by ``bind`` and others.
+
+    Turns ``Kinded[def (...) -> KindN[Result, t1, t2, t3]]``
+    into ``Kinded[def (...) -> Result[t1, t2]]``.
+
+    ``mypy`` only calls our ``Kinded.__call__`` hooks for direct calls.
+    Without this hook the result cannot be used as a regular ``Callable``,
+    for example: ``map(bind(function), containers)``.
+
+    Argument types stay the same: real types are subtypes of ``KindN``.
+    Containers that are not known yet stay the same as well.
+    """
+    kinded_type = get_proper_type(ctx.default_return_type)
+    if not isinstance(kinded_type, Instance) or not kinded_type.args:
+        return ctx.default_return_type
+
+    function = get_proper_type(kinded_type.args[0])
+    if not isinstance(function, CallableType):
+        return ctx.default_return_type
+
+    kind = get_proper_type(function.ret_type)
+    if not isinstance(kind, Instance) or kind.type.fullname != TYPED_KINDN:
+        return ctx.default_return_type
+
+    container = get_proper_type(kind.args[0])
+    if not isinstance(container, Instance):
+        return ctx.default_return_type
+
+    ret_type = container.copy_modified(args=_crop_kind_args(kind))
+    return kinded_type.copy_modified(
+        args=[function.copy_modified(ret_type=ret_type)],
+    )
 
 
 @asserts_fallback_to_any

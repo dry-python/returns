@@ -40,6 +40,10 @@ See [0Ver](https://0ver.org/).
 - Fix `hypothesis` plugin never generating `Nothing` for types like `Maybe[int]`
 - Fix `mypy` plugin losing `ParamSpec` and `TypeVarTuple` variables in `partial`,
   `curry`, and `pipe`, it caused false errors for calls like `pipe(safe)(func)`
+- Fix `mypy` plugin reporting a false error when the result of pointfree `bind`,
+  `lash`, `apply`, `unify`, `bind_async`, `compose_result`, `cond`,
+  or `managed` is used as a regular `Callable`,
+  for example: `map(bind(function), containers)`
 
 
 ## 0.31.0
