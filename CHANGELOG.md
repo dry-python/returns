@@ -36,6 +36,8 @@ See [0Ver](https://0ver.org/).
 - Fix `mypy` plugin inferring wrong types for `partial` when several applied
   arguments share the same type variable, only the last one was used
 - Fix `hypothesis` plugin never generating `Nothing` for types like `Maybe[int]`
+- Fix `pytest` plugin losing the error handling state when a `FutureResult`
+  is awaited
 
 
 ## 0.31.0

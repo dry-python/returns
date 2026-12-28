@@ -157,6 +157,8 @@ def returns() -> Iterator[ReturnsAsserts]:
 @contextmanager
 def _spy_error_handling() -> Generator[_ErrorsHandled]:
     """Track error handling of containers."""
+    from returns.future import FutureResult  # noqa: PLC0415
+
     errs: _ErrorsHandled = {}
     with ExitStack() as cleanup:
         for container in _containers_to_patch():
@@ -168,6 +170,13 @@ def _spy_error_handling() -> Generator[_ErrorsHandled]:
                         patch(getattr(container, method), errs=errs),
                     )
                 )
+        cleanup.enter_context(
+            mock.patch.object(
+                FutureResult,
+                'awaitable',
+                _patched_error_copier(FutureResult.awaitable, errs=errs),
+            )
+        )
         yield errs
 
 
