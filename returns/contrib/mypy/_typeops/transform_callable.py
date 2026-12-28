@@ -9,14 +9,18 @@ from mypy.nodes import (
     ARG_STAR2,
     ArgKind,
 )
-from mypy.typeops import get_type_vars
+from mypy.typeops import get_all_type_vars
 from mypy.types import (
     AnyType,
     CallableType,
     FunctionLike,
     Overloaded,
+    Parameters,
+    ParamSpecFlavor,
+    ParamSpecType,
     TypeOfAny,
-    TypeVarType,
+    TypeVarId,
+    TypeVarLikeType,
 )
 from mypy.types import Type as MypyType
 
@@ -242,40 +246,26 @@ def detach_callable(typ: CallableType) -> CallableType:  # noqa: WPS210
     """
     type_list = [*typ.arg_types, typ.ret_type]
 
-    appear_map: dict[str, list[int]] = {}
-    for idx, inner_type in enumerate(type_list):
-        typevars_available = get_type_vars(inner_type)
-        for var in typevars_available:  # noqa: WPS110
-            if var.fullname not in appear_map:
-                appear_map[var.fullname] = []
-            appear_map[var.fullname].append(idx)
-
-    used_type_var_names = appear_map.keys()
-
-    all_type_vars = get_type_vars(typ)
-    new_variables = []
-    for var in set(all_type_vars):  # noqa: WPS110
-        if var.fullname not in used_type_var_names:
-            continue
-        new_variables.append(
-            TypeVarType(
-                name=var.name,
-                fullname=var.fullname,
-                id=var.id,
-                values=var.values,
-                upper_bound=var.upper_bound,
-                variance=var.variance,
-                default=AnyType(TypeOfAny.from_omitted_generics),
-            ),
-        )
-
-    new_variables = sorted(
-        new_variables,
-        key=lambda item: appear_map[item.fullname][0],  # noqa: WPS110
-    )
+    new_variables: dict[TypeVarId, TypeVarLikeType] = {}
+    for inner_type in type_list:
+        for var in get_all_type_vars(inner_type):  # noqa: WPS110
+            # Dicts keep the insertion order, so the first usage wins:
+            new_variables.setdefault(var.id, _detach_type_var(var))
 
     return typ.copy_modified(
-        variables=new_variables,
+        variables=list(new_variables.values()),
         arg_types=type_list[:-1],
         ret_type=type_list[-1],
     )
+
+
+def _detach_type_var(var: TypeVarLikeType) -> TypeVarLikeType:  # noqa: WPS110
+    default = AnyType(TypeOfAny.from_omitted_generics)
+    if isinstance(var, ParamSpecType):
+        # Both `P.args` and `P.kwargs` are usages of the same `P` variable:
+        return var.copy_modified(
+            flavor=ParamSpecFlavor.BARE,
+            prefix=Parameters([], [], []),
+            default=default,
+        )
+    return var.copy_modified(id=var.id, default=default)

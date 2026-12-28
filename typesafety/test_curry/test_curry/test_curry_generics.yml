@@ -116,3 +116,24 @@
         ...
 
     IO('b').apply(IO(1).apply(IO(concat)))  # E: Argument 1 to "IO" has incompatible type overloaded function; expected "Callable[[int], Callable[[str], int]]"  [arg-type]
+
+
+- case: curry_param_spec_decorator
+  disable_cache: false
+  main: |
+    from collections.abc import Callable
+    from typing import ParamSpec, TypeVar
+    from returns.curry import curry
+
+    P = ParamSpec('P')
+    T = TypeVar('T')
+
+    @curry
+    def retry(times: int, function: Callable[P, T]) -> Callable[P, T]:
+        ...
+
+    @retry(3)
+    def example(a: int, *, b: str) -> float:
+        ...
+
+    reveal_type(example)  # N: Revealed type is "def (a: int, *, b: str) -> float"
