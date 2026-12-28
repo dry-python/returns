@@ -48,12 +48,13 @@ class ReAwaitable:
 
     """
 
-    __slots__ = ('_cache', '_coro')
+    __slots__ = ('_cache', '_coro', '_exception')
 
     def __init__(self, coro: Awaitable[_ValueType]) -> None:
         """We need just an awaitable to work with."""
         self._coro = coro
         self._cache: _ValueType | _Sentinel = _sentinel
+        self._exception: BaseException | None = None
 
     def __await__(self) -> Generator[None, None, _ValueType]:
         """
@@ -100,9 +101,17 @@ class ReAwaitable:
         return repr(self._coro)
 
     async def _awaitable(self) -> _ValueType:
-        """Caches the once awaited value forever."""
+        """Caches the once awaited value or exception forever."""
+        if self._exception is not None:
+            raise self._exception
         if self._cache is _sentinel:
-            self._cache = await self._coro
+            try:
+                self._cache = await self._coro
+            except BaseException as exc:
+                # Without this the coroutine is spent and the next await
+                # raises "cannot reuse already awaited coroutine" instead.
+                self._exception = exc
+                raise
         return self._cache  # type: ignore
 
 
