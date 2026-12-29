@@ -6,12 +6,14 @@ from collections.abc import (
     Coroutine,
     Generator,
 )
+from contextlib import aclosing
 from functools import wraps
 from typing import Any, TypeAlias, TypeVar, final, overload
 
 from typing_extensions import ParamSpec
 
 from returns._internal.futures import _future, _future_result
+from returns._internal.futures._iterator import SingleValueIterator
 from returns.interfaces.specific.future import FutureBased1
 from returns.interfaces.specific.future_result import FutureResultBased2
 from returns.io import IO, IOResult
@@ -340,13 +342,13 @@ class Future(  # type: ignore[type-var]
         """
         return Future(_future.async_bind_io(function, self._inner_value))
 
-    def __aiter__(self) -> AsyncIterator[_ValueType_co]:  # noqa: WPS611
+    def __aiter__(self) -> AsyncIterator[_ValueType_co]:
         """API for :ref:`do-notation`."""
 
-        async def factory() -> AsyncGenerator[_ValueType_co, None]:
-            yield await self._inner_value
+        async def factory() -> _ValueType_co:
+            return await self._inner_value
 
-        return factory()
+        return SingleValueIterator(factory)
 
     @classmethod
     def do(
@@ -376,7 +378,8 @@ class Future(  # type: ignore[type-var]
         """
 
         async def factory() -> _NewValueType:
-            return await anext(expr)
+            async with aclosing(expr):
+                return await anext(expr)
 
         return Future(factory())
 
@@ -1161,14 +1164,13 @@ class FutureResult(  # type: ignore[type-var]
             )
         )
 
-    def __aiter__(self) -> AsyncIterator[_ValueType_co]:  # noqa: WPS611
+    def __aiter__(self) -> AsyncIterator[_ValueType_co]:
         """API for :ref:`do-notation`."""
 
-        async def factory() -> AsyncGenerator[_ValueType_co, None]:
-            for inner_value in await self._inner_value:  # pragma: no branch
-                yield inner_value  # will only yield once
+        async def factory() -> _ValueType_co:
+            return (await self._inner_value).unwrap()
 
-        return factory()
+        return SingleValueIterator(factory)
 
     @classmethod
     def do(
@@ -1208,7 +1210,8 @@ class FutureResult(  # type: ignore[type-var]
 
         async def factory() -> Result[_NewValueType, _NewErrorType]:
             try:
-                return Success(await anext(expr))
+                async with aclosing(expr):
+                    return Success(await anext(expr))
             except UnwrapFailedError as exc:
                 return exc.halted_container  # type: ignore
 
