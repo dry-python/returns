@@ -21,6 +21,8 @@ See [0Ver](https://0ver.org/).
   top of `@staticmethod`
 - Fix `returns.curry.partial` not accepting `func` as a keyword argument
   for the wrapped function
+- Fix `Future.do` and `FutureResult.do` leaving unfinished async generators,
+  it caused `ResourceWarning` with `trio` and extra cleanup tasks with `asyncio`
 - Fix `mypy` plugin crashing with `INTERNAL ERROR` when `partial`
   is called without a function
 - Fix `mypy` plugin crashing with `INTERNAL ERROR` when `partial` is used
