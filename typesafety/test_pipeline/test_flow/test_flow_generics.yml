@@ -57,14 +57,17 @@
     def passed(arg: List[str]) -> None:
         ...
 
-    passed(flow(1, wrap, sorted, convert))
-    step1: Maybe[str] = flow(1, Some, bind(maybe))
-    step2: Result[str, ValueError] = flow(1, Success, result)
+    def floats(arg: List[float]) -> None:
+        ...
+
+    passed(reveal_type(flow(1, wrap, sorted, convert)))  # N: Revealed type is "list[str]"
+    step1: Maybe[str] = reveal_type(flow(1, Some, bind(maybe)))  # N: Revealed type is "returns.maybe.Maybe[str]"
+    step2: Result[str, ValueError] = reveal_type(flow(1, Success, result))  # N: Revealed type is "returns.result.Result[str, ValueError]"
 
     # The expected type is still used, when it fits:
-    last_step: List[float] = reveal_type(flow(1, wrap))  # N: Revealed type is "list[float]"
-    all_steps: List[float] = reveal_type(flow(1, wrap, scale))  # N: Revealed type is "list[float]"
+    floats(reveal_type(flow(1, wrap)))  # N: Revealed type is "list[float]"
+    floats(reveal_type(flow(1, wrap, scale)))  # N: Revealed type is "list[float]"
+    reveal_type(flow(1, wrap, convert))  # N: Revealed type is "list[str]"
 
     # Real errors are still reported:
-    wrong_step: List[str] = flow('a', wrap, convert)  # E: Argument 1 to "convert" has incompatible type "list[str]"; expected "list[int]"  [arg-type]
-    reveal_type(flow(1, wrap, convert))  # N: Revealed type is "list[str]"
+    flow('a', wrap, convert)  # E: Argument 1 to "convert" has incompatible type "list[str]"; expected "list[int]"  [arg-type]
