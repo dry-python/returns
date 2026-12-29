@@ -13,7 +13,10 @@ from typing import Any, TypeAlias, TypeVar, final, overload
 from typing_extensions import ParamSpec
 
 from returns._internal.futures import _future, _future_result
-from returns._internal.futures._iterator import SingleValueIterator
+from returns._internal.futures._iterator import (
+    FutureIterator,
+    FutureResultIterator,
+)
 from returns.interfaces.specific.future import FutureBased1
 from returns.interfaces.specific.future_result import FutureResultBased2
 from returns.io import IO, IOResult
@@ -344,11 +347,7 @@ class Future(  # type: ignore[type-var]
 
     def __aiter__(self) -> AsyncIterator[_ValueType_co]:
         """API for :ref:`do-notation`."""
-
-        async def factory() -> _ValueType_co:
-            return await self._inner_value
-
-        return SingleValueIterator(factory)
+        return FutureIterator(self._inner_value)
 
     @classmethod
     def do(
@@ -1166,11 +1165,7 @@ class FutureResult(  # type: ignore[type-var]
 
     def __aiter__(self) -> AsyncIterator[_ValueType_co]:
         """API for :ref:`do-notation`."""
-
-        async def factory() -> _ValueType_co:
-            return (await self._inner_value).unwrap()
-
-        return SingleValueIterator(factory)
+        return FutureResultIterator(self._inner_value)
 
     @classmethod
     def do(
