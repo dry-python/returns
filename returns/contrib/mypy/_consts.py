@@ -24,6 +24,18 @@ TYPED_KIND_KINDED_CALL: Final = 'returns.primitives.hkt.Kinded.__call__'
 TYPED_KIND_KINDED_GET: Final = 'returns.primitives.hkt.Kinded.__get__'
 """Used for HKT emulation."""
 
+KINDED_FACTORIES: Final = (
+    'returns.pointfree.apply.apply',
+    'returns.pointfree.bind.bind',
+    'returns.pointfree.bind_async.bind_async',
+    'returns.pointfree.compose_result.compose_result',
+    'returns.pointfree.cond.cond',
+    'returns.pointfree.lash.lash',
+    'returns.pointfree.unify.unify',
+    'returns._internal.pipeline.managed.managed',
+)
+"""Return ``Kinded`` functions, arguments define the container type."""
+
 DO_NOTATION_METHODS: Final = (
     # Just validation:
     'returns.io.IO.do',
