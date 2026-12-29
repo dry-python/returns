@@ -45,6 +45,11 @@ See [0Ver](https://0ver.org/).
   or `managed` is used as a regular `Callable`,
   for example: `map(bind(function), containers)`
 
+### Documentation
+
+- Fix converters docs: `result_to_maybe(Success(None))` returns `Some(None)`,
+  not `Nothing`
+
 
 ## 0.31.0
 
