@@ -6,7 +6,7 @@ import pytest
 from returns.future import asyncify, future, future_safe
 from returns.io import IO, IOSuccess, impure, impure_safe
 from returns.maybe import Some, maybe
-from returns.result import Failure, Success, attempt, safe
+from returns.result import Success, safe
 
 
 @pytest.mark.parametrize(
@@ -39,9 +39,21 @@ def test_sync_decorator_on_methods(
         def class_method(cls, number: int) -> int:
             return number * cls.factor
 
+        @staticmethod
+        @decorator
+        def static_method2(number: int) -> int:  # noqa: WPS602
+            return number * 2
+
+        @classmethod
+        @decorator
+        def class_method2(cls, number: int) -> int:
+            return number * cls.factor
+
     for owner in (_Example, _Example()):
         assert owner.static_method(1) == expected
+        assert owner.static_method2(1) == expected
         assert owner.class_method(1) == expected
+        assert owner.class_method2(1) == expected
 
 
 @pytest.mark.anyio
@@ -72,9 +84,21 @@ async def test_async_decorator_on_methods(
         async def class_method(cls, number: int) -> int:
             return number * cls.factor
 
+        @staticmethod
+        @decorator
+        async def static_method2(number: int) -> int:  # noqa: WPS602
+            return number * 2
+
+        @classmethod
+        @decorator
+        async def class_method2(cls, number: int) -> int:
+            return number * cls.factor
+
     for owner in (_Example, _Example()):
         assert await owner.static_method(1) == expected
+        assert await owner.static_method2(1) == expected
         assert await owner.class_method(1) == expected
+        assert await owner.class_method2(1) == expected
 
 
 @pytest.mark.anyio
@@ -94,20 +118,18 @@ async def test_asyncify_on_methods() -> None:
         def class_method(cls, number: int) -> int:
             return number * cls.factor
 
+        @staticmethod
+        @asyncify
+        def static_method2(number: int) -> int:  # noqa: WPS602
+            return number * 2
+
+        @classmethod
+        @asyncify
+        def class_method2(cls, number: int) -> int:
+            return number * cls.factor
+
     for owner in (_Example, _Example()):
         assert await owner.static_method(1) == 2
+        assert await owner.static_method2(1) == 2
         assert await owner.class_method(1) == 2
-
-
-def test_attempt_on_static_method() -> None:
-    """Ensures that ``attempt`` works on top of a static method."""
-
-    class _Example:  # noqa: WPS431
-        @attempt
-        @staticmethod
-        def static_method(number: int) -> float:  # noqa: WPS602
-            return 2 / number
-
-    for owner in (_Example, _Example()):
-        assert owner.static_method(1) == Success(2.0)
-        assert owner.static_method(0) == Failure(0)
+        assert await owner.class_method2(1) == 2

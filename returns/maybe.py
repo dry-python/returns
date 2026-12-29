@@ -5,6 +5,7 @@ from typing import TYPE_CHECKING, Any, ClassVar, Never, Optional, TypeVar, final
 
 from typing_extensions import ParamSpec
 
+from returns._internal.descriptors import wrap_descriptor
 from returns.interfaces.specific.maybe import MaybeBased2
 from returns.primitives.container import BaseContainer, container_equality
 from returns.primitives.exceptions import UnwrapFailedError
@@ -494,9 +495,8 @@ def maybe(
       >>> assert might_be_none(1) == Some(1.0)
 
     """
-    if isinstance(function, (classmethod, staticmethod)):
-        # Descriptors need their inner function wrapped so binding works:
-        return type(function)(maybe(function.__func__))
+    if isinstance(function, (classmethod, property, staticmethod)):
+        return wrap_descriptor(function, maybe)  # type: ignore[no-any-return]
 
     @wraps(function)
     def decorator(

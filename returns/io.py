@@ -6,6 +6,7 @@ from typing import TYPE_CHECKING, Any, TypeAlias, TypeVar, final, overload
 
 from typing_extensions import ParamSpec
 
+from returns._internal.descriptors import wrap_descriptor
 from returns.interfaces.specific import io, ioresult
 from returns.primitives.container import BaseContainer, container_equality
 from returns.primitives.exceptions import UnwrapFailedError
@@ -254,9 +255,8 @@ def impure(
       >>> assert function(1) == IO(2)
 
     """
-    if isinstance(function, (classmethod, staticmethod)):
-        # Descriptors need their inner function wrapped so binding works:
-        return type(function)(impure(function.__func__))
+    if isinstance(function, (classmethod, property, staticmethod)):
+        return wrap_descriptor(function, impure)  # type: ignore[no-any-return]
 
     @wraps(function)
     def decorator(
@@ -976,10 +976,10 @@ def impure_safe(  # noqa: WPS234
         inner_function: Callable[_FuncParams, _NewValueType],
         inner_exceptions: tuple[type[_ExceptionType], ...],
     ) -> Callable[_FuncParams, IOResult[_NewValueType, _ExceptionType]]:
-        if isinstance(inner_function, (classmethod, staticmethod)):
-            # Descriptors need their inner function wrapped so binding works:
-            return type(inner_function)(
-                factory(inner_function.__func__, inner_exceptions),
+        if isinstance(inner_function, (classmethod, property, staticmethod)):
+            return wrap_descriptor(  # type: ignore[no-any-return]
+                inner_function,
+                lambda inner: factory(inner, inner_exceptions),
             )
 
         @wraps(inner_function)

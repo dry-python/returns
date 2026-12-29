@@ -11,6 +11,7 @@ from typing import Any, TypeAlias, TypeVar, final, overload
 
 from typing_extensions import ParamSpec
 
+from returns._internal.descriptors import wrap_descriptor
 from returns._internal.futures import _future, _future_result
 from returns.interfaces.specific.future import FutureBased1
 from returns.interfaces.specific.future_result import FutureResultBased2
@@ -488,9 +489,8 @@ def future(
       >>> assert anyio.run(test(1).awaitable) == IO(2)
 
     """
-    if isinstance(function, (classmethod, staticmethod)):
-        # Descriptors need their inner function wrapped so binding works:
-        return type(function)(future(function.__func__))
+    if isinstance(function, (classmethod, property, staticmethod)):
+        return wrap_descriptor(function, future)  # type: ignore[no-any-return]
 
     @wraps(function)
     def decorator(
@@ -536,9 +536,8 @@ def asyncify(
     https://journal.stuffwithstuff.com/2015/02/01/what-color-is-your-function/
 
     """
-    if isinstance(function, (classmethod, staticmethod)):
-        # Descriptors need their inner function wrapped so binding works:
-        return type(function)(asyncify(function.__func__))
+    if isinstance(function, (classmethod, property, staticmethod)):
+        return wrap_descriptor(function, asyncify)  # type: ignore[no-any-return]
 
     @wraps(function)
     async def decorator(  # noqa: RUF029
@@ -1608,10 +1607,10 @@ def future_safe(  # noqa: C901, WPS212, WPS234,
         function: Callable[_FuncParams, Awaitable[_ValueType_co]],
         inner_exceptions: tuple[type[_ExceptionType], ...],
     ) -> Callable[_FuncParams, FutureResult[_ValueType_co, _ExceptionType]]:
-        if isinstance(function, (classmethod, staticmethod)):
-            # Descriptors need their inner function wrapped so binding works:
-            return type(function)(
-                _future_safe_factory(function.__func__, inner_exceptions),
+        if isinstance(function, (classmethod, property, staticmethod)):
+            return wrap_descriptor(  # type: ignore[no-any-return]
+                function,
+                lambda inner: _future_safe_factory(inner, inner_exceptions),
             )
 
         async def factory(
