@@ -488,6 +488,9 @@ def future(
       >>> assert anyio.run(test(1).awaitable) == IO(2)
 
     """
+    if isinstance(function, (classmethod, staticmethod)):
+        # Descriptors need their inner function wrapped so binding works:
+        return type(function)(future(function.__func__))
 
     @wraps(function)
     def decorator(
@@ -533,6 +536,9 @@ def asyncify(
     https://journal.stuffwithstuff.com/2015/02/01/what-color-is-your-function/
 
     """
+    if isinstance(function, (classmethod, staticmethod)):
+        # Descriptors need their inner function wrapped so binding works:
+        return type(function)(asyncify(function.__func__))
 
     @wraps(function)
     async def decorator(  # noqa: RUF029
@@ -1534,7 +1540,7 @@ def future_safe(
 ]: ...
 
 
-def future_safe(  # noqa: WPS212, WPS234,
+def future_safe(  # noqa: C901, WPS212, WPS234,
     exceptions: (
         Callable[_FuncParams, Awaitable[_ValueType_co]]
         | tuple[type[_ExceptionType], ...]
@@ -1602,6 +1608,12 @@ def future_safe(  # noqa: WPS212, WPS234,
         function: Callable[_FuncParams, Awaitable[_ValueType_co]],
         inner_exceptions: tuple[type[_ExceptionType], ...],
     ) -> Callable[_FuncParams, FutureResult[_ValueType_co, _ExceptionType]]:
+        if isinstance(function, (classmethod, staticmethod)):
+            # Descriptors need their inner function wrapped so binding works:
+            return type(function)(
+                _future_safe_factory(function.__func__, inner_exceptions),
+            )
+
         async def factory(
             *args: _FuncParams.args,
             **kwargs: _FuncParams.kwargs,

@@ -494,6 +494,9 @@ def maybe(
       >>> assert might_be_none(1) == Some(1.0)
 
     """
+    if isinstance(function, (classmethod, staticmethod)):
+        # Descriptors need their inner function wrapped so binding works:
+        return type(function)(maybe(function.__func__))
 
     @wraps(function)
     def decorator(

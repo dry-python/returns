@@ -254,6 +254,9 @@ def impure(
       >>> assert function(1) == IO(2)
 
     """
+    if isinstance(function, (classmethod, staticmethod)):
+        # Descriptors need their inner function wrapped so binding works:
+        return type(function)(impure(function.__func__))
 
     @wraps(function)
     def decorator(
@@ -973,6 +976,12 @@ def impure_safe(  # noqa: WPS234
         inner_function: Callable[_FuncParams, _NewValueType],
         inner_exceptions: tuple[type[_ExceptionType], ...],
     ) -> Callable[_FuncParams, IOResult[_NewValueType, _ExceptionType]]:
+        if isinstance(inner_function, (classmethod, staticmethod)):
+            # Descriptors need their inner function wrapped so binding works:
+            return type(inner_function)(
+                factory(inner_function.__func__, inner_exceptions),
+            )
+
         @wraps(inner_function)
         def decorator(
             *args: _FuncParams.args,

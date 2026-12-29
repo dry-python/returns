@@ -44,6 +44,10 @@ See [0Ver](https://0ver.org/).
   `lash`, `apply`, `unify`, `bind_async`, `compose_result`, `cond`,
   or `managed` is used as a regular `Callable`,
   for example: `map(bind(function), containers)`
+- Fix `@safe`, `@maybe`, `@impure`, `@impure_safe`, `@future`, `@future_safe`,
+  and `@asyncify` losing descriptor behavior when applied on top of
+  `@staticmethod` or `@classmethod`, and `@attempt` on top of `@staticmethod`.
+  For example, `@safe` returned a `Failure` with `TypeError` for valid calls
 
 
 ## 0.31.0

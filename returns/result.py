@@ -554,6 +554,12 @@ def safe(  # noqa: WPS234
         inner_function: Callable[_FuncParams, _ValueType_co],
         inner_exceptions: tuple[type[_ExceptionType], ...],
     ) -> Callable[_FuncParams, Result[_ValueType_co, _ExceptionType]]:
+        if isinstance(inner_function, (classmethod, staticmethod)):
+            # Descriptors need their inner function wrapped so binding works:
+            return type(inner_function)(
+                factory(inner_function.__func__, inner_exceptions),
+            )
+
         @wraps(inner_function)
         def decorator(
             *args: _FuncParams.args,
@@ -599,6 +605,9 @@ def attempt(
         >>> assert parse_json('incorrect input') == Failure('incorrect input')
 
     """
+    if isinstance(func, staticmethod):
+        # Descriptors need their inner function wrapped so binding works:
+        return type(func)(attempt(func.__func__))
 
     @wraps(func)
     def decorator(arg: _FirstType) -> Result[_NewValueType, _FirstType]:
