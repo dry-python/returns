@@ -126,7 +126,7 @@ def test_collect_traces_generator_send_and_close() -> None:
 
     @collect_traces
     def factory() -> Generator[Failure[int], int, None]:
-        try:
+        try:  # noqa: WPS229
             received = yield Failure(1)
             events.append(received)
             yield Failure(2)
@@ -172,13 +172,13 @@ async def test_collect_traces_async_generator_decorator(
 
 
 @pytest.mark.anyio
-async def test_collect_traces_async_generator_ascend_and_aclose() -> None:
+async def test_collect_traces_asyncgen_asend_aclose() -> None:
     """Ensures that asend() values and aclose() reach the generator."""
     events: list[object] = []
 
     @collect_traces
     async def factory() -> AsyncGenerator[Failure[int], int]:
-        try:
+        try:  # noqa: WPS229
             received = yield Failure(1)
             events.append(received)
             yield Failure(2)

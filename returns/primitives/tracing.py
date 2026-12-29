@@ -101,20 +101,30 @@ def _deferred_decorator(function: Callable) -> Callable | None:
     Returns ``None`` for regular functions, which run right away.
     """
     if isgeneratorfunction(function):
-
-        @wraps(function)
-        def generator_decorator(*args, **kwargs):
-            return _traced_generator(function(*args, **kwargs))
-
-        return generator_decorator
+        return _generator_decorator(function)
     if isasyncgenfunction(function):
-
-        @wraps(function)
-        def async_generator_decorator(*args, **kwargs):
-            return _traced_async_generator(function(*args, **kwargs))
-
-        return async_generator_decorator
+        return _async_generator_decorator(function)
     return None
+
+
+def _generator_decorator(function: Callable) -> Callable:
+    """Wrap a generator function so its body runs with tracing on."""
+
+    @wraps(function)
+    def decorator(*args, **kwargs):
+        return _traced_generator(function(*args, **kwargs))
+
+    return decorator
+
+
+def _async_generator_decorator(function: Callable) -> Callable:
+    """Wrap an async generator function so its body runs with tracing on."""
+
+    @wraps(function)
+    def decorator(*args, **kwargs):
+        return _traced_async_generator(function(*args, **kwargs))
+
+    return decorator
 
 
 def _traced_generator(
