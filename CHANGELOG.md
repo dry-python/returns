@@ -15,6 +15,8 @@ See [0Ver](https://0ver.org/).
 
 ### Bugfixes
 
+- Fix `mypy` plugin inferring `Never` for `pipe` when its first
+  or last function is `Any`
 - Fix `@trampoline` losing `@staticmethod` descriptor behavior when applied on
   top of `@staticmethod`
 - Fix `returns.curry.partial` not accepting `func` as a keyword argument
@@ -36,6 +38,12 @@ See [0Ver](https://0ver.org/).
 - Fix `mypy` plugin inferring wrong types for `partial` when several applied
   arguments share the same type variable, only the last one was used
 - Fix `hypothesis` plugin never generating `Nothing` for types like `Maybe[int]`
+- Fix `mypy` plugin losing `ParamSpec` and `TypeVarTuple` variables in `partial`,
+  `curry`, and `pipe`, it caused false errors for calls like `pipe(safe)(func)`
+- Fix `mypy` plugin reporting a false error when the result of pointfree `bind`,
+  `lash`, `apply`, `unify`, `bind_async`, `compose_result`, `cond`,
+  or `managed` is used as a regular `Callable`,
+  for example: `map(bind(function), containers)`
 - Fix `mypy` plugin reporting false errors for generic steps in `flow` and `pipe`
   when the result has an expected type, like in `x: list[str] = flow(...)`
 

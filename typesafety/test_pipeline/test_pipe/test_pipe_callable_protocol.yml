@@ -202,5 +202,5 @@
     def check(function: Callable[[str], bytes]) -> bool:
         return True
 
-    called: list[str] = pipe(wrap, convert)(1)
-    created: Callable[[int], bool] = pipe(load, decorate, check)
+    called: list[str] = reveal_type(pipe(wrap, convert)(1))  # N: Revealed type is "list[str]"
+    created: Callable[[int], bool] = reveal_type(pipe(load, decorate, check))  # N: Revealed type is "returns._internal.pipeline.pipe._Pipe[int, bool, def (value: int) -> def (str) -> bytes, def [T, R] (function: def (T) -> R) -> def (T) -> R, def (function: def (str) -> bytes) -> bool]"

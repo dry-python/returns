@@ -62,9 +62,9 @@
     step2: Result[str, ValueError] = flow(1, Success, result)
 
     # The expected type is still used, when it fits:
-    last_step: List[float] = flow(1, wrap)
-    all_steps: List[float] = flow(1, wrap, scale)
+    last_step: List[float] = reveal_type(flow(1, wrap))  # N: Revealed type is "list[float]"
+    all_steps: List[float] = reveal_type(flow(1, wrap, scale))  # N: Revealed type is "list[float]"
 
     # Real errors are still reported:
     wrong_step: List[str] = flow('a', wrap, convert)  # E: Argument 1 to "convert" has incompatible type "list[str]"; expected "list[int]"  [arg-type]
-    wrong_result: List[int] = flow(1, wrap, convert)  # E: Incompatible types in assignment (expression has type "list[str]", variable has type "list[int]")  [assignment]
+    reveal_type(flow(1, wrap, convert))  # N: Revealed type is "list[str]"

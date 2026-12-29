@@ -127,6 +127,18 @@
     reveal_type(pipe(test)(1))  # N: Revealed type is "Any"
 
 
+- case: pipe_with_any_function
+  disable_cache: false
+  main: |
+    from typing import Any
+    from returns.pipeline import pipe
+
+    def test(untyped: Any) -> None:
+        reveal_type(pipe(untyped)(1))  # N: Revealed type is "Any"
+        reveal_type(pipe(untyped, str)(1))  # N: Revealed type is "str"
+        reveal_type(pipe(str, untyped)(1))  # N: Revealed type is "Any"
+
+
 - case: pipe_with_overloads
   disable_cache: false
   main: |
