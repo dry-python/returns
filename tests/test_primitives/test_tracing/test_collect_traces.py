@@ -172,7 +172,7 @@ async def test_collect_traces_async_generator_decorator(
 
 
 @pytest.mark.anyio
-async def test_collect_traces_asyncgen_asend_aclose() -> None:
+async def test_collect_traces_asyncgen_ascend_aclose() -> None:
     """Ensures that asend() values and aclose() reach the generator."""
     events: list[object] = []
 
