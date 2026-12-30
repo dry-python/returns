@@ -215,7 +215,7 @@ exclude-classes = "returns\\.primitives\\.exceptions:UnwrapFailedError"
 
 [tool.codespell]
 # codespell configuration: https://pypi.org/project/codespell
-ignore-words-list = ["appliable", "falsy"]
+ignore-words-list = ["appliable", "asend", "falsy"]
 skip = ["__pycache__", "_build", ".mypy_cache"]
 
 

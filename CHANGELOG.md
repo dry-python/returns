@@ -41,6 +41,8 @@ See [0Ver](https://0ver.org/).
   and when a `@kinded` method is defined without `self`
 - Fix `mypy` plugin inferring wrong types for `partial` when several applied
   arguments share the same type variable, only the last one was used
+- Fix `collect_traces` not collecting traces in decorated
+  generator and async generator functions
 - Fix `hypothesis` plugin never generating `Nothing` for types like `Maybe[int]`
 - Fix `mypy` plugin losing `ParamSpec` and `TypeVarTuple` variables in `partial`,
   `curry`, and `pipe`, it caused false errors for calls like `pipe(safe)(func)`
