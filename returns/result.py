@@ -14,6 +14,7 @@ from typing import (
 
 from typing_extensions import ParamSpec
 
+from returns._internal.descriptors import wrap_descriptor
 from returns.interfaces.specific import result
 from returns.primitives.container import BaseContainer, container_equality
 from returns.primitives.exceptions import UnwrapFailedError
@@ -554,6 +555,12 @@ def safe(  # noqa: WPS234
         inner_function: Callable[_FuncParams, _ValueType_co],
         inner_exceptions: tuple[type[_ExceptionType], ...],
     ) -> Callable[_FuncParams, Result[_ValueType_co, _ExceptionType]]:
+        if isinstance(inner_function, (classmethod, property, staticmethod)):
+            return wrap_descriptor(  # type: ignore[no-any-return]
+                inner_function,
+                lambda inner: factory(inner, inner_exceptions),
+            )
+
         @wraps(inner_function)
         def decorator(
             *args: _FuncParams.args,
@@ -599,6 +606,8 @@ def attempt(
         >>> assert parse_json('incorrect input') == Failure('incorrect input')
 
     """
+    if isinstance(func, (classmethod, property, staticmethod)):
+        return wrap_descriptor(func, attempt)  # type: ignore[no-any-return]
 
     @wraps(func)
     def decorator(arg: _FirstType) -> Result[_NewValueType, _FirstType]:

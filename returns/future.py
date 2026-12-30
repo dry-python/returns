@@ -6,12 +6,18 @@ from collections.abc import (
     Coroutine,
     Generator,
 )
+from contextlib import aclosing
 from functools import wraps
 from typing import Any, TypeAlias, TypeVar, final, overload
 
 from typing_extensions import ParamSpec
 
+from returns._internal.descriptors import wrap_descriptor
 from returns._internal.futures import _future, _future_result
+from returns._internal.futures._iterator import (
+    FutureIterator,
+    FutureResultIterator,
+)
 from returns.interfaces.specific.future import FutureBased1
 from returns.interfaces.specific.future_result import FutureResultBased2
 from returns.io import IO, IOResult
@@ -340,13 +346,9 @@ class Future(  # type: ignore[type-var]
         """
         return Future(_future.async_bind_io(function, self._inner_value))
 
-    def __aiter__(self) -> AsyncIterator[_ValueType_co]:  # noqa: WPS611
+    def __aiter__(self) -> AsyncIterator[_ValueType_co]:
         """API for :ref:`do-notation`."""
-
-        async def factory() -> AsyncGenerator[_ValueType_co, None]:
-            yield await self._inner_value
-
-        return factory()
+        return FutureIterator(self._inner_value)
 
     @classmethod
     def do(
@@ -376,7 +378,8 @@ class Future(  # type: ignore[type-var]
         """
 
         async def factory() -> _NewValueType:
-            return await anext(expr)
+            async with aclosing(expr):
+                return await anext(expr)
 
         return Future(factory())
 
@@ -488,6 +491,8 @@ def future(
       >>> assert anyio.run(test(1).awaitable) == IO(2)
 
     """
+    if isinstance(function, (classmethod, property, staticmethod)):
+        return wrap_descriptor(function, future)  # type: ignore[no-any-return]
 
     @wraps(function)
     def decorator(
@@ -533,6 +538,8 @@ def asyncify(
     https://journal.stuffwithstuff.com/2015/02/01/what-color-is-your-function/
 
     """
+    if isinstance(function, (classmethod, property, staticmethod)):
+        return wrap_descriptor(function, asyncify)  # type: ignore[no-any-return]
 
     @wraps(function)
     async def decorator(  # noqa: RUF029
@@ -1161,14 +1168,9 @@ class FutureResult(  # type: ignore[type-var]
             )
         )
 
-    def __aiter__(self) -> AsyncIterator[_ValueType_co]:  # noqa: WPS611
+    def __aiter__(self) -> AsyncIterator[_ValueType_co]:
         """API for :ref:`do-notation`."""
-
-        async def factory() -> AsyncGenerator[_ValueType_co, None]:
-            for inner_value in await self._inner_value:  # pragma: no branch
-                yield inner_value  # will only yield once
-
-        return factory()
+        return FutureResultIterator(self._inner_value)
 
     @classmethod
     def do(
@@ -1208,7 +1210,8 @@ class FutureResult(  # type: ignore[type-var]
 
         async def factory() -> Result[_NewValueType, _NewErrorType]:
             try:
-                return Success(await anext(expr))
+                async with aclosing(expr):
+                    return Success(await anext(expr))
             except UnwrapFailedError as exc:
                 return exc.halted_container  # type: ignore
 
@@ -1534,7 +1537,7 @@ def future_safe(
 ]: ...
 
 
-def future_safe(  # noqa: WPS212, WPS234,
+def future_safe(  # noqa: C901, WPS212, WPS234,
     exceptions: (
         Callable[_FuncParams, Awaitable[_ValueType_co]]
         | tuple[type[_ExceptionType], ...]
@@ -1602,6 +1605,12 @@ def future_safe(  # noqa: WPS212, WPS234,
         function: Callable[_FuncParams, Awaitable[_ValueType_co]],
         inner_exceptions: tuple[type[_ExceptionType], ...],
     ) -> Callable[_FuncParams, FutureResult[_ValueType_co, _ExceptionType]]:
+        if isinstance(function, (classmethod, property, staticmethod)):
+            return wrap_descriptor(  # type: ignore[no-any-return]
+                function,
+                lambda inner: _future_safe_factory(inner, inner_exceptions),
+            )
+
         async def factory(
             *args: _FuncParams.args,
             **kwargs: _FuncParams.kwargs,
