@@ -103,3 +103,21 @@ async def test_error_not_handled_async(returns: ReturnsAsserts, container):
     assert not returns.is_error_handled(error_handled)
     assert not returns.is_error_handled(error_handled.map(identity))
     assert not returns.is_error_handled(error_handled.alt(identity))
+
+
+@pytest.mark.anyio
+@pytest.mark.parametrize(
+    'container',
+    [
+        FutureResult.from_value(1),
+        FutureResult.from_failure(1),
+        RequiresContextFutureResult.from_value(1)(()),
+        RequiresContextFutureResult.from_failure(1)(()),
+    ],
+)
+async def test_error_handled_async(returns: ReturnsAsserts, container):
+    """Ensures that awaiting a container keeps its error handled."""
+    error_handled = _under_test(container, should_lash=True)
+
+    assert returns.is_error_handled(await error_handled)
+    assert returns.is_error_handled(await error_handled.map(identity))

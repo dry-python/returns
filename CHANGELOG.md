@@ -48,15 +48,12 @@ See [0Ver](https://0ver.org/).
   `lash`, `apply`, `unify`, `bind_async`, `compose_result`, `cond`,
   or `managed` is used as a regular `Callable`,
   for example: `map(bind(function), containers)`
+- Fix `pytest` plugin losing the error handling state when a `FutureResult`
+  is awaited
 - Fix `@safe`, `@attempt`, `@maybe`, `@impure`, `@impure_safe`, `@future`,
   `@future_safe`, and `@asyncify` losing descriptor behavior when applied
   on top of `@staticmethod`, `@classmethod`, or `@property`.
   For example, `@safe` returned a `Failure` with `TypeError` for valid calls
-
-### Documentation
-
-- Fix converters docs: `result_to_maybe(Success(None))` returns `Some(None)`,
-  not `Nothing`
 
 
 ## 0.31.0
