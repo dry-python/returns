@@ -3,6 +3,7 @@ from typing import Any
 
 import pytest
 
+from returns.curry import curry
 from returns.future import asyncify, future, future_safe
 from returns.io import IO, IOSuccess, impure, impure_safe
 from returns.maybe import Some, maybe
@@ -19,6 +20,7 @@ from returns.result import Failure, Success, attempt, safe
         (impure, IO(2)),
         (impure_safe, IOSuccess(2)),
         (impure_safe(exceptions=(ValueError,)), IOSuccess(2)),
+        (curry, 2),
     ],
 )
 def test_sync_decorator_on_property(
