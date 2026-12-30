@@ -34,6 +34,8 @@ See [0Ver](https://0ver.org/).
   that was already passed in a previous call
 - Fix `IOResult.from_result` losing the original `.trace` of a `Failure`,
   it also affected `IOResult.map` and awaited `FutureResult`
+- Fix `returns.assert_trace` from our `pytest` plugin never finding functions
+  decorated with `@future_safe` and `@future`
 - Fix `mypy` plugin crashing with `INTERNAL ERROR` when `curry`, `dekind`,
   or a function created by `pipe` is called without an argument,
   and when a `@kinded` method is defined without `self`
