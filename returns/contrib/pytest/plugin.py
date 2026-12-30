@@ -1,7 +1,7 @@
 import inspect
 import sys
-from collections.abc import Callable, Generator, Iterator, Mapping
-from contextlib import ExitStack, contextmanager
+from collections.abc import Callable, Generator, Iterator, Mapping, Sequence
+from contextlib import ExitStack, contextmanager, suppress
 from functools import partial, wraps
 from types import FrameType
 from typing import TYPE_CHECKING, Any, TypeAlias, TypeVar, Union, final
@@ -69,7 +69,8 @@ class ReturnsAsserts:
         Use it to determine where the failure happened.
         """
         old_tracer = sys.gettrace()
-        sys.settrace(partial(_trace_function, trace_type, function_to_search))
+        functions = _functions_to_search(function_to_search)
+        sys.settrace(partial(_trace_function, trace_type, functions))
 
         try:
             yield
@@ -85,7 +86,7 @@ class ReturnsAsserts:
 
 def _trace_function(
     trace_type: _ReturnsResultType,
-    function_to_search: _FunctionType,
+    functions_to_search: Sequence[Callable],
     frame: FrameType,
     event: str,
     arg: Any,
@@ -102,8 +103,30 @@ def _trace_function(
     if is_desired_type_call:
         current_call_stack = inspect.stack()
         for frame_info in current_call_stack:
-            if _is_function_frame(function_to_search, frame_info.frame):
+            if any(
+                _is_function_frame(function, frame_info.frame)
+                for function in functions_to_search
+            ):
                 raise _DesiredFunctionFound
+
+
+def _functions_to_search(function: _FunctionType) -> Sequence[Callable]:
+    if not hasattr(function, '__wrapped__'):
+        return (function,)
+    # Decorators like `@future_safe` return a container right away,
+    # the coroutine function from their closure runs later on `await`.
+    # The decorated function itself is not in the call stack by then:
+    return (
+        function,
+        *filter(inspect.iscoroutinefunction, _closure_values(function)),
+    )
+
+
+def _closure_values(function: _FunctionType) -> Iterator[Any]:
+    for cell in getattr(function, '__closure__', None) or ():
+        # Variables that are not assigned yet have empty cells:
+        with suppress(ValueError):
+            yield cell.cell_contents
 
 
 def _is_function_frame(function: _FunctionType, frame: FrameType) -> bool:
@@ -157,6 +180,8 @@ def returns() -> Iterator[ReturnsAsserts]:
 @contextmanager
 def _spy_error_handling() -> Generator[_ErrorsHandled]:
     """Track error handling of containers."""
+    from returns.future import FutureResult  # noqa: PLC0415
+
     errs: _ErrorsHandled = {}
     with ExitStack() as cleanup:
         for container in _containers_to_patch():
@@ -168,6 +193,13 @@ def _spy_error_handling() -> Generator[_ErrorsHandled]:
                         patch(getattr(container, method), errs=errs),
                     )
                 )
+        cleanup.enter_context(
+            mock.patch.object(
+                FutureResult,
+                'awaitable',
+                _patched_error_copier(FutureResult.awaitable, errs=errs),
+            )
+        )
         yield errs
 
 

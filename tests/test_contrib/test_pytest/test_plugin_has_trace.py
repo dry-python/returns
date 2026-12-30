@@ -1,6 +1,10 @@
+from functools import wraps
+from typing import Any
+
 import pytest
 
 from returns.contrib.pytest import ReturnsAsserts
+from returns.future import future, future_safe
 from returns.io import IOFailure, IOSuccess
 from returns.result import Failure, Success, safe
 
@@ -20,6 +24,40 @@ def _create_container_function_intermediate(container_type, container_value):
 def _safe_decorated_function(*, return_failure: bool = False):
     if return_failure:
         raise ValueError('Function failed')
+
+
+@future_safe
+async def _future_safe_function(*, return_failure: bool = False):
+    if return_failure:
+        raise ValueError('Function failed')
+
+
+@future_safe
+async def _other_future_safe_function(*, return_failure: bool = False):
+    if return_failure:
+        raise ValueError('Function failed')
+
+
+@future
+async def _future_function(container_type, container_value):
+    return container_type(container_value)
+
+
+def _empty_closure_decorator(function):
+    last_container: Any  # is not assigned until the first call
+
+    @wraps(function)
+    def decorator(*args, **kwargs):
+        nonlocal last_container  # noqa: WPS420
+        last_container = function(*args, **kwargs)
+        return last_container
+
+    return decorator
+
+
+@_empty_closure_decorator
+def _empty_closure_function(container_type, container_value):
+    return container_type(container_value)
 
 
 def _same_decorator(function):
@@ -170,6 +208,55 @@ def test_safe_decorated_assert(container_type, returns: ReturnsAsserts):
     """Test if our plugin will catch containers from @safe-wrapped functions."""
     with returns.assert_trace(container_type, _safe_decorated_function):
         _safe_decorated_function(return_failure=container_type is Failure)
+
+
+def test_empty_closure_assert_trace(returns: ReturnsAsserts):
+    """Test that closure variables without a value are allowed."""
+    with returns.assert_trace(Success, _empty_closure_function):
+        _empty_closure_function(Success, 1)
+
+
+@pytest.mark.anyio
+@pytest.mark.parametrize('container_type', [Success, Failure])
+async def test_future_safe_assert_trace(
+    container_type,
+    returns: ReturnsAsserts,
+):
+    """Test if our plugin will catch containers from @future_safe functions."""
+    with returns.assert_trace(container_type, _future_safe_function):
+        await _future_safe_function(return_failure=container_type is Failure)
+
+
+@pytest.mark.anyio
+@pytest.mark.parametrize('container_type', [Success, Failure])
+async def test_future_safe_failed_assert_trace(
+    container_type,
+    returns: ReturnsAsserts,
+):
+    """Test if our plugin will ignore other @future_safe functions."""
+    with (
+        pytest.raises(pytest.fail.Exception),
+        returns.assert_trace(container_type, _future_safe_function),
+    ):
+        await _other_future_safe_function(
+            return_failure=container_type is Failure,
+        )
+
+
+@pytest.mark.anyio
+@pytest.mark.parametrize(
+    'container_type',
+    [  # noqa: WPS118
+        Success,
+        Failure,
+        IOSuccess,
+        IOFailure,
+    ],
+)
+async def test_future_assert_trace(container_type, returns: ReturnsAsserts):
+    """Test if our plugin will catch containers from @future functions."""
+    with returns.assert_trace(container_type, _future_function):
+        await _future_function(container_type, 1)
 
 
 @pytest.mark.parametrize(

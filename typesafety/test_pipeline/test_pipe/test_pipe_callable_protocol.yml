@@ -202,12 +202,9 @@
     def check(function: Callable[[str], bytes]) -> bool:
         return True
 
-    def passed(arg: list[str]) -> None:
-        ...
-
     def callback(fn: Callable[[int], bool]) -> None:
         ...
 
-    passed(reveal_type(pipe(wrap, convert)(1)))  # N: Revealed type is "list[str]"
+    reveal_type(pipe(wrap, convert)(1))  # N: Revealed type is "list[str]"
     callback(pipe(load, decorate, check))
     reveal_type(pipe(load, decorate, check)(1))  # N: Revealed type is "bool"

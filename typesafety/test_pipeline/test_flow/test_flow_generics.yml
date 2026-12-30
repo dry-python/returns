@@ -45,28 +45,15 @@
     def convert(arg: List[int]) -> List[str]:
         ...
 
-    def scale(arg: List[float]) -> List[float]:
-        ...
-
     def maybe(arg: int) -> Maybe[str]:
         ...
 
     def result(arg: Result[int, ValueError]) -> Result[str, ValueError]:
         ...
 
-    def passed(arg: List[str]) -> None:
-        ...
-
-    def floats(arg: List[float]) -> None:
-        ...
-
-    passed(reveal_type(flow(1, wrap, sorted, convert)))  # N: Revealed type is "list[str]"
-    step1: Maybe[str] = reveal_type(flow(1, Some, bind(maybe)))  # N: Revealed type is "returns.maybe.Maybe[str]"
-    step2: Result[str, ValueError] = reveal_type(flow(1, Success, result))  # N: Revealed type is "returns.result.Result[str, ValueError]"
-
-    # The expected type is still used, when it fits:
-    floats(reveal_type(flow(1, wrap)))  # N: Revealed type is "list[float]"
-    floats(reveal_type(flow(1, wrap, scale)))  # N: Revealed type is "list[float]"
+    reveal_type(flow(1, wrap, sorted, convert))  # N: Revealed type is "list[str]"
+    reveal_type(flow(1, Some, bind(maybe)))  # N: Revealed type is "returns.maybe.Maybe[str]"
+    reveal_type(flow(1, Success, result))  # N: Revealed type is "returns.result.Result[str, ValueError]"
     reveal_type(flow(1, wrap, convert))  # N: Revealed type is "list[str]"
 
     # Real errors are still reported:

@@ -35,8 +35,10 @@ That's how they work:
   >>> failure_with_default: Result[int, str] = maybe_to_result(Nothing, 'abc')
   >>> assert failure_with_default == Failure('abc')
 
+  >>> assert result_to_maybe(Success(None)) == Some(None)
+
 Take a note, that type changes.
-Also, take a note that ``Success(None)`` will be converted to ``Nothing``.
+Also, take a note that ``Success(None)`` will be converted to ``Some(None)``.
 
 
 flatten

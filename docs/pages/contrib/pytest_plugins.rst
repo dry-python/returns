@@ -146,6 +146,10 @@ created and looking for the desired function.
   >>> test_if_failure_is_created_at_convert_function(returns_fixture)
   >>> test_if_success_is_created_at_convert_function(returns_fixture)
 
+It also works with functions decorated with ``@safe`` and ``@future_safe``.
+Await the ``FutureResult`` inside the ``with`` block
+and search for ``Success`` or ``Failure``.
+
 
 markers
 ~~~~~~~
