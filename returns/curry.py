@@ -4,6 +4,8 @@ from functools import wraps
 from inspect import BoundArguments, Signature
 from typing import Any, TypeAlias, TypeVar
 
+from returns._internal.descriptors import wrap_descriptor
+
 _ReturnType = TypeVar('_ReturnType')
 
 
@@ -117,6 +119,9 @@ def curry(function: Callable[..., _ReturnType]) -> Callable[..., _ReturnType]:
     - https://stackoverflow.com/questions/218025/
 
     """
+    if isinstance(function, (classmethod, property, staticmethod)):
+        return wrap_descriptor(function, curry)  # type: ignore[no-any-return]
+
     argspec = Signature.from_callable(function).bind_partial()
 
     def decorator(*args, **kwargs):
