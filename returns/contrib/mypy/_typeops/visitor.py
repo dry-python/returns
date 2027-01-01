@@ -15,9 +15,8 @@ from returns.contrib.mypy._consts import TYPED_KINDN
 
 
 class KindNTranslator(TypeTranslator):
-
     def visit_instance(self, typ: Instance, /) -> MypyType:
-        translated = super().visit_instance(typ)
+        translated = get_proper_type(super().visit_instance(typ))
 
         assert isinstance(translated, Instance)
 
