@@ -35,16 +35,37 @@ class PipelineInference:
         ctx: CallableContext,
     ) -> ProperType:
         """Pass pipeline functions to infer them one by one."""
+        steps = list(zip(pipeline_types, pipeline_kinds, strict=True))
+
+        checker = ctx.api.expr_checker  # type: ignore[attr-defined]
+        with checker.msg.filter_errors() as local_errors:
+            ret_type = self._infer_steps(steps, ctx, use_type_context=True)
+
+        if local_errors.has_new_errors():  # noqa: WPS441
+            # The expected type of the whole pipeline is the type of its last
+            # step, it can be wrong for the other ones. So, we try without it:
+            return self._infer_steps(steps, ctx, use_type_context=False)
+        return ret_type
+
+    def _infer_steps(
+        self,
+        steps: list[tuple[ProperType, ArgKind]],
+        ctx: CallableContext,
+        *,
+        use_type_context: bool,
+    ) -> ProperType:
+        """Infers all steps, the last one always uses the type context."""
         parameter = FuncArg(None, self._instance, ARG_POS)
         ret_type = get_proper_type(ctx.default_return_type)
 
-        for pipeline, kind in zip(pipeline_types, pipeline_kinds, strict=True):
+        for index, (pipeline, kind) in enumerate(steps, start=1):
             ret_type = self._proper_type(
                 analyze_call(
                     cast(FunctionLike, pipeline),
                     [parameter],
                     ctx,
                     show_errors=True,
+                    use_type_context=use_type_context or index == len(steps),
                 ),
             )
             parameter = FuncArg(None, ret_type, kind)

@@ -175,3 +175,36 @@
     pipeline: Callable[[str], str] = pipe(union_out, text)
   out: |
     main:10: error: Argument 1 to "text" has incompatible type "str | int"; expected "str"  [arg-type]
+
+
+- case: pipe_generic_steps_with_expected_type
+  disable_cache: true
+  main: |
+    from collections.abc import Callable
+    from typing import TypeVar
+    from returns.pipeline import pipe
+
+    T = TypeVar('T')
+    R = TypeVar('R')
+
+    def wrap(value: T) -> list[T]:
+        return [value]
+
+    def convert(value: list[int]) -> list[str]:
+        return [str(number) for number in value]
+
+    def load(value: int) -> Callable[[str], bytes]:
+        return str.encode
+
+    def decorate(function: Callable[[T], R]) -> Callable[[T], R]:
+        return function
+
+    def check(function: Callable[[str], bytes]) -> bool:
+        return True
+
+    def callback(fn: Callable[[int], bool]) -> None:
+        ...
+
+    reveal_type(pipe(wrap, convert)(1))  # N: Revealed type is "list[str]"
+    callback(pipe(load, decorate, check))
+    reveal_type(pipe(load, decorate, check)(1))  # N: Revealed type is "bool"

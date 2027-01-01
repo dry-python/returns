@@ -58,6 +58,8 @@ See [0Ver](https://0ver.org/).
   `@future_safe`, and `@asyncify` losing descriptor behavior when applied
   on top of `@staticmethod`, `@classmethod`, or `@property`.
   For example, `@safe` returned a `Failure` with `TypeError` for valid calls
+- Fix `mypy` plugin reporting false errors for generic steps in `flow` and `pipe`
+  when the result has an expected type, like in `x: list[str] = flow(...)`
 - Fix `mypy` plugin crashing with `INTERNAL ERROR` when `partial` is used
   with an overloaded function or class as an argument, like `partial(map, str)`
 

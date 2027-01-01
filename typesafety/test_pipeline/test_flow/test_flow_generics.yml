@@ -26,3 +26,35 @@
         x = flow(arg, str)
         reveal_type(x)  # N: Revealed type is "str"
         return arg
+
+
+- case: flow_generic_steps_with_expected_type
+  disable_cache: false
+  main: |
+    from typing import List, TypeVar
+    from returns.maybe import Maybe, Some
+    from returns.pipeline import flow
+    from returns.pointfree import bind
+    from returns.result import Result, Success
+
+    T = TypeVar('T')
+
+    def wrap(arg: T) -> List[T]:
+        ...
+
+    def convert(arg: List[int]) -> List[str]:
+        ...
+
+    def maybe(arg: int) -> Maybe[str]:
+        ...
+
+    def result(arg: Result[int, ValueError]) -> Result[str, ValueError]:
+        ...
+
+    reveal_type(flow(1, wrap, sorted, convert))  # N: Revealed type is "list[str]"
+    reveal_type(flow(1, Some, bind(maybe)))  # N: Revealed type is "returns.maybe.Maybe[str]"
+    reveal_type(flow(1, Success, result))  # N: Revealed type is "returns.result.Result[str, ValueError]"
+    reveal_type(flow(1, wrap, convert))  # N: Revealed type is "list[str]"
+
+    # Real errors are still reported:
+    flow('a', wrap, convert)  # E: Argument 1 to "convert" has incompatible type "list[str]"; expected "list[int]"  [arg-type]
