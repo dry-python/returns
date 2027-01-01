@@ -147,18 +147,15 @@ class _PartialFunctionReducer:
             self._fallbacks.append(fallback)
 
             if intermediate:
-                partial = self._create_partial_case(
-                    case_function,
-                    intermediate,
-                    fallback,
+                self._case_functions.extend(
+                    self._create_partial_cases(case_function, fallback),
                 )
-                self._case_functions.append(partial)
         return self._create_new_partial()
 
     def _create_intermediate(
         self,
         case_function: CallableType,
-    ) -> tuple[CallableType, CallableType | None]:
+    ) -> tuple[CallableType, FunctionLike | None]:
         intermediate = Intermediate(case_function).with_applied_args(
             self._applied_args,
         )
@@ -169,14 +166,13 @@ class _PartialFunctionReducer:
             show_errors=False,
         )
 
-    def _create_partial_case(
+    def _create_partial_cases(
         self,
         case_function: CallableType,
-        intermediate: CallableType,
         fallback: CallableType,
-    ) -> CallableType:
-        partial = self._infer_type_vars(
-            Functions(case_function, intermediate).diff(self._applied_args),
+    ) -> list[CallableType]:
+        partials = self._infer_type_vars(
+            Functions(case_function, fallback).diff(self._applied_args),
             fallback,
         )
 
@@ -194,20 +190,23 @@ class _PartialFunctionReducer:
             # So, we ignore them and do not add variables back.
             #
             # Regular functions are also untouched by this.
-            return detach_callable(partial)
-        return partial.copy_modified(variables=[])
+            return [detach_callable(partial) for partial in partials]
+        return [partial.copy_modified(variables=[]) for partial in partials]
 
     def _infer_type_vars(
         self,
         partial: CallableType,
         fallback: CallableType,
-    ) -> CallableType:
+    ) -> list[CallableType]:
         """
         Infers type variables of the new partial from the applied arguments.
 
         We ask ``mypy`` to check a call of a function that takes
         the applied arguments and returns the new partial.
         This way everything is inferred just like in a regular call.
+
+        There can be several results: when the only applied argument
+        is an overloaded function, ``mypy`` checks each of its cases separately.
         """
         factory = fallback.copy_modified(
             ret_type=partial.copy_modified(variables=[]),
@@ -229,7 +228,10 @@ class _PartialFunctionReducer:
             show_errors=True,
             use_type_context=False,
         )
-        return cast(CallableType, get_proper_type(checked.ret_type))
+        return [
+            cast(CallableType, get_proper_type(case.ret_type))
+            for case in checked.items
+        ]
 
     def _create_new_partial(self) -> ProperType:
         """

@@ -15,6 +15,7 @@ See [0Ver](https://0ver.org/).
 
 ### Bugfixes
 
+- Fix `@curry` on top of `@staticmethod`, `@classmethod`, and `@property`
 - Fix `mypy` plugin inferring `Never` for `pipe` when its first
   or last function is `Any`
 - Fix `@trampoline` losing `@staticmethod` descriptor behavior when applied on
@@ -42,6 +43,9 @@ See [0Ver](https://0ver.org/).
 - Fix `mypy` plugin inferring wrong types for `partial` when several applied
   arguments share the same type variable, only the last one was used
 - Fix `hypothesis` plugin never generating `Nothing` for types like `Maybe[int]`
+- Fix `mypy` plugin reporting a false `Invalid type supplied in do-notation`
+  error when a value inside `.do()` has the `Any` type,
+  for example, when it comes from an untyped function
 - Fix `mypy` plugin losing `ParamSpec` and `TypeVarTuple` variables in `partial`,
   `curry`, and `pipe`, it caused false errors for calls like `pipe(safe)(func)`
 - Fix `mypy` plugin reporting a false error when the result of pointfree `bind`,
@@ -56,6 +60,8 @@ See [0Ver](https://0ver.org/).
   For example, `@safe` returned a `Failure` with `TypeError` for valid calls
 - Fix `mypy` plugin reporting false errors for generic steps in `flow` and `pipe`
   when the result has an expected type, like in `x: list[str] = flow(...)`
+- Fix `mypy` plugin crashing with `INTERNAL ERROR` when `partial` is used
+  with an overloaded function or class as an argument, like `partial(map, str)`
 
 
 ## 0.31.0

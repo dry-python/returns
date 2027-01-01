@@ -100,7 +100,10 @@ def _try_fetch_error_type(
             for _ in type_info.type_vars
         ],
     )
-    typ = ctx.api.expr_checker.accept(seq)  # type: ignore
+    typ: MypyType = ctx.api.expr_checker.accept(seq)  # type: ignore
+    if isinstance(get_proper_type(typ), AnyType):
+        # `Any` might be the right container, its error type is not known:
+        return None
     if is_subtype(typ, inst, ignore_type_params=True):
         is_success, error_type = _extract_error_type(typ, type_info)
         if is_success:

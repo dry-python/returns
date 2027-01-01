@@ -3,7 +3,7 @@ from typing import Final, Literal, overload
 
 from mypy.checkmember import analyze_member_access
 from mypy.nodes import ARG_NAMED, ARG_OPT
-from mypy.types import CallableType, FunctionLike, ProperType, get_proper_type
+from mypy.types import FunctionLike, ProperType, get_proper_type
 from mypy.types import Type as MypyType
 
 from returns.contrib.mypy._structures.args import FuncArg
@@ -27,7 +27,7 @@ def analyze_call(
     *,
     show_errors: Literal[True],
     use_type_context: bool = ...,
-) -> CallableType: ...
+) -> FunctionLike: ...
 
 
 @overload
@@ -38,7 +38,7 @@ def analyze_call(
     *,
     show_errors: bool,
     use_type_context: bool = ...,
-) -> CallableType | None: ...
+) -> FunctionLike | None: ...
 
 
 def analyze_call(
@@ -48,7 +48,7 @@ def analyze_call(
     *,
     show_errors: bool,
     use_type_context: bool = True,
-) -> CallableType | None:
+) -> FunctionLike | None:
     """
     Analyzes function call based on passed arguments.
 
