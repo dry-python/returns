@@ -68,7 +68,10 @@
             ...
 
     make_person = curry(Person)
+    reveal_type(make_person('Bob', 33))  # N: Revealed type is "main.Person"
     reveal_type(make_person('Bob')(33))  # N: Revealed type is "main.Person"
+    make_person('Bob', 33)()  # E: "Person" not callable  [operator]
+    make_person('Bob')('33')  # E: Argument 1 has incompatible type "str"; expected "int"  [arg-type]
 
 
 - case: curry_init_magic_method

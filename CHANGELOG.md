@@ -56,10 +56,6 @@ See [0Ver](https://0ver.org/).
   on top of `@staticmethod`, `@classmethod`, or `@property`.
   For example, `@safe` returned a `Failure` with `TypeError` for valid calls
 
-### Documentation
-
-- Show how to curry a class constructor with `curry(Person)`
-
 
 ## 0.31.0
 
