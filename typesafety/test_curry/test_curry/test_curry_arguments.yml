@@ -58,6 +58,19 @@
     reveal_type(MyClass(test))  # N: Revealed type is "main.MyClass[Overload(def (a: int) -> Overload(def (b: int, c: str) -> int, def (b: int) -> def (c: str) -> int), def (a: int, b: int) -> def (c: str) -> int, def (a: int, b: int, c: str) -> int)]"
 
 
+- case: curry_constructor
+  disable_cache: false
+  main: |
+    from returns.curry import curry
+
+    class Person:
+        def __init__(self, name: str, age: int) -> None:
+            ...
+
+    make_person = curry(Person)
+    reveal_type(make_person('Bob')(33))  # N: Revealed type is "main.Person"
+
+
 - case: curry_init_magic_method
   disable_cache: false
   skip: true

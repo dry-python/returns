@@ -89,6 +89,22 @@ def curry(function: Callable[..., _ReturnType]) -> Callable[..., _ReturnType]:
         ...
       TypeError: got an unexpected keyword argument 'a'
 
+    To curry a constructor, pass the class to ``curry`` and give the
+    resulting function a separate name. With ``@curry`` on the class itself,
+    ``mypy`` still expects all required constructor arguments in one call.
+
+    .. code:: pycon
+
+      >>> class Person:
+      ...     def __init__(self, name: str, age: int) -> None:
+      ...         self.name = name
+      ...         self.age = age
+
+      >>> make_person = curry(Person)
+      >>> bob = make_person('Bob')(33)
+      >>> assert isinstance(bob, Person)
+      >>> assert (bob.name, bob.age) == ('Bob', 33)
+
     Limitations:
 
     - It is kinda slow. Like 100 times slower than a regular function call.
@@ -108,8 +124,9 @@ def curry(function: Callable[..., _ReturnType]) -> Callable[..., _ReturnType]:
       because you will end up with lots of overload functions,
       that you won't be able to understand.
       It might also be slow during the typecheck
-    - Currying of ``__init__`` does not work because of the bug in ``mypy``:
-      https://github.com/python/mypy/issues/8801
+    - ``__init__`` must return ``None``. Decorating it with ``@curry``
+      raises ``TypeError`` on partial calls because they return a function.
+      See also the `mypy issue <https://github.com/python/mypy/issues/8801>`_
 
     We expect people to use this tool responsibly
     when they know that they are doing.
