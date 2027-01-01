@@ -37,6 +37,22 @@
     ))
 
 
+- case: do_with_any
+  disable_cache: false
+  main: |
+    from typing import Any
+    from returns.result import Result
+
+    a: Any
+    b: Result[int, str]
+
+    reveal_type(Result.do(  # N: Revealed type is "returns.result.Result[Any, str]"
+        x + y
+        for x in a
+        for y in b
+    ))
+
+
 - case: do_types_mismatch
   disable_cache: false
   main: |
