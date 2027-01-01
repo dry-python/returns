@@ -192,3 +192,84 @@
 
     reveal_type(partial(multiple, 1))  # N: Revealed type is "def (*, flag: bool, name: str) -> int"
     reveal_type(partial(multiple, flag=True))  # N: Revealed type is "Overload(def (arg: int, *, name: str) -> int, def (arg: str, *, name: str) -> str)"
+
+
+- case: partial_overload_as_argument
+  disable_cache: false
+  main: |
+    from collections.abc import Callable
+    from typing import TypeVar, overload
+    from returns.curry import partial
+
+    A = TypeVar('A')
+    B = TypeVar('B')
+    C = TypeVar('C')
+
+    @overload
+    def convert(argument: int) -> int:
+        ...
+
+    @overload
+    def convert(argument: str) -> str:
+        ...
+
+    def convert(argument):
+        ...
+
+    def show(argument: int) -> str:
+        ...
+
+    def apply(function: Callable[[A], B], argument: A) -> B:
+        ...
+
+    def apply_with(function: Callable[[A], B], argument: A, other: C) -> tuple[B, C]:
+        ...
+
+    def compose(
+        first: Callable[[A], B],
+        second: Callable[[B], C],
+        argument: A,
+    ) -> C:
+        ...
+
+    def retry(function: Callable[[A], B], times: int) -> Callable[[A], B]:
+        ...
+
+    @overload
+    def call(function: Callable[[A], B], argument: A) -> B:
+        ...
+
+    @overload
+    def call(function: Callable[[A], B], argument: A, times: int) -> list[B]:
+        ...
+
+    def call(function, argument, times=None):
+        ...
+
+    reveal_type(partial(apply, convert))
+    reveal_type(partial(apply, function=convert))
+    reveal_type(partial(apply, convert)(1))
+    reveal_type(partial(apply, convert)('a'))
+    reveal_type(partial(apply_with, convert))
+    reveal_type(partial(retry, convert))
+    reveal_type(partial(call, convert))
+
+    # Several arguments:
+    reveal_type(partial(apply, convert, 1))
+    reveal_type(partial(compose, convert, show))
+
+    # Classes with overloaded constructors:
+    reveal_type(partial(map, str)([1]))
+    reveal_type(partial(map, int)(['1']))
+  out: |
+    main:50: note: Revealed type is "Overload(def (argument: int) -> int, def (argument: str) -> str)"
+    main:51: note: Revealed type is "Overload(def (*, argument: int) -> int, def (*, argument: str) -> str)"
+    main:52: note: Revealed type is "int"
+    main:53: note: Revealed type is "str"
+    main:54: note: Revealed type is "Overload(def [C] (argument: int, other: C) -> tuple[int, C], def [C] (argument: str, other: C) -> tuple[str, C])"
+    main:55: note: Revealed type is "Overload(def (times: int) -> def (int) -> int, def (times: int) -> def (str) -> str)"
+    main:56: note: Revealed type is "Overload(def (argument: int) -> int, def (argument: str) -> str, def (argument: int, times: int) -> list[int], def (argument: str, times: int) -> list[str])"
+    main:59: note: Revealed type is "def () -> int"
+    main:60: note: Revealed type is "def (argument: int) -> str"
+    main:63: note: Revealed type is "map[str]"
+    main:64: note: Revealed type is "map[int]"
