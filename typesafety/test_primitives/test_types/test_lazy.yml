@@ -1,0 +1,59 @@
+- case: lazy_accepts_function
+  disable_cache: false
+  main: |
+    from typing import assert_type
+    from returns.primitives.types import Lazy
+
+    def compute() -> int:
+        return 1
+
+    lazy: Lazy[int] = compute
+    assert_type(lazy(), int)
+
+
+- case: lazy_accepts_callable_object
+  disable_cache: false
+  main: |
+    from typing import assert_type
+    from returns.primitives.types import Lazy
+
+    class Compute:
+        def __call__(self) -> str:
+            return 'computed'
+
+    lazy: Lazy[str] = Compute()
+    assert_type(lazy(), str)
+
+
+- case: lazy_covariant
+  disable_cache: false
+  main: |
+    from typing import assert_type
+    from returns.primitives.types import Lazy
+
+    narrow: Lazy[int]
+    wide: Lazy[object] = narrow
+    assert_type(wide(), object)
+
+
+- case: lazy_rejects_required_arguments
+  disable_cache: false
+  main: |
+    from returns.primitives.types import Lazy
+
+    def compute(required: int) -> int:
+        return required
+
+    lazy: Lazy[int] = compute
+  out: |
+    main:6: error: Incompatible types in assignment (expression has type "Callable[[int], int]", variable has type "Lazy[int]")  [assignment]
+    main:6: note: "Lazy[int].__call__" has type "Callable[[], int]"
+
+
+- case: lazy_rejects_wrong_result
+  disable_cache: false
+  main: |
+    from returns.primitives.types import Lazy
+
+    wide: Lazy[object]
+    narrow: Lazy[int] = wide  # E: Incompatible types in assignment (expression has type "Lazy[object]", variable has type "Lazy[int]")  [assignment]

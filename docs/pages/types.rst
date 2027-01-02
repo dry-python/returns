@@ -81,6 +81,31 @@ And no error will be produced! We now don't use recursion inside.
 Consider this way of doing things as a respected hack.
 
 
+Lazy
+----
+
+Use :class:`returns.primitives.types.Lazy` to annotate a computation that
+takes no arguments and returns a value. It can be an ordinary function or
+a callable object; it does not need to inherit from the protocol.
+
+For example, a value can be computed only if a ``Maybe`` is empty:
+
+.. code:: python
+
+  >>> from returns.maybe import Nothing, Some
+  >>> from returns.primitives.types import Lazy
+
+  >>> def fallback() -> int:
+  ...     return 42
+
+  >>> computation: Lazy[int] = fallback
+  >>> assert Some(1).or_else_call(computation) == 1
+  >>> assert Nothing.or_else_call(computation) == 42
+
+``Lazy`` describes the callable's type. It does not cache the result or
+change how the callable executes when invoked.
+
+
 Immutable
 ---------
 
