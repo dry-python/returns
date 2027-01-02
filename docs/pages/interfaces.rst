@@ -317,7 +317,22 @@ create our own applicative container like :class:`~returns.maybe.Maybe`.
   ...     ) -> 'Number[_NewNumberType]':
   ...         return Number(inner_value)
 
-With our ``Number`` mappable class we can compose easily math functions with it.
+Why does ``from_value`` call ``Number(inner_value)`` instead of ``cls(inner_value)``?
+The type of the new value can differ from the original type parameter.
+For example, ``Number[int].from_value`` can wrap a string.
+
+.. code:: python
+
+  >>> text: Number[str] = Number[int].from_value('three')
+  >>> assert text == Number('three')
+
+In the method body, mypy ties ``cls`` to ``_NumberType``, but the argument
+has type ``_NewNumberType``. Calling ``Number`` directly lets mypy infer the
+new type parameter from the argument.
+``Applicative`` leaves ``from_value`` abstract because each container decides
+how to wrap a value. For example, ``Maybe.from_value`` wraps it in ``Some``.
+
+We can also wrap a function and apply it to a number.
 
 .. code:: python
 
