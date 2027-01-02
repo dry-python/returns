@@ -46,6 +46,15 @@ class _Counter:
             return _Counter.class_initial
         return Trampoline(_Counter.static_down2, remaining - 1)
 
+    @trampoline
+    @property
+    def down_from_recursion_limit(self) -> int | Trampoline[int]:
+        return Trampoline(self.down, sys.getrecursionlimit() + 1)
+
+    @down_from_recursion_limit.setter
+    def down_from_recursion_limit(self, initial: int) -> None:
+        self.initial = initial
+
 
 @trampoline
 def _accumulate(
@@ -127,3 +136,15 @@ def test_staticmethod_descriptor_preserved() -> None:
     """Test that ``@trampoline`` over ``@staticmethod`` keeps the descriptor."""
     assert isinstance(_Counter.__dict__['static_down2'], staticmethod)
     assert isinstance(_Counter.__dict__['class_down2'], classmethod)
+
+
+def test_property_descriptor_preserved() -> None:
+    """Test that ``@trampoline`` over ``@property`` keeps the descriptor."""
+    assert isinstance(
+        _Counter.__dict__['down_from_recursion_limit'],
+        property,
+    )
+    counter = _Counter(5)
+    assert counter.down_from_recursion_limit == 5
+    counter.down_from_recursion_limit = 7
+    assert counter.down_from_recursion_limit == 7
