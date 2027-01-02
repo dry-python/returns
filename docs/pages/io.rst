@@ -257,11 +257,15 @@ and other different declarative tools.
 Pattern Matching
 ----------------
 
-``IOResult`` values can be matched using the new feature of Python 3.10,
-`Structural Pattern Matching <https://www.python.org/dev/peps/pep-0622/>`_,
-see the example below:
+An ``IOResult`` wraps a ``Result``. In a ``match`` statement,
+``case IOSuccess(value)`` binds the inner ``Success`` object, not its payload.
+Use a nested pattern to bind the success value or the failure error:
 
 .. literalinclude:: ../../tests/test_examples/test_io/test_ioresult_container/test_ioresult_pattern_matching.py
+
+The factory method determines which variant is created. For example,
+``IOFailure.from_value(1)`` still returns ``IOSuccess(1)``. To create a
+failure, use ``IOFailure(error)`` or ``IOResult.from_failure(error)``.
 
 
 Aliases
@@ -441,8 +445,8 @@ The second one looks better, doesn't it?
 How to create unit objects for IOResult?
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
-*TLDR*: you need to use ``IOSuccess`` and ``IOFailure`` functions
-or ``IOResult.from_value`` and ``IOResult.from_failure`` methods:
+Use the ``IOSuccess`` and ``IOFailure`` constructors or the factory methods
+``IOResult.from_value`` and ``IOResult.from_failure``:
 
 .. code:: python
 
