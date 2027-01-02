@@ -5,6 +5,8 @@ from typing import Any, Generic, TypeVar, final
 
 from typing_extensions import ParamSpec
 
+from returns._internal.descriptors import wrap_descriptor
+
 _ReturnType = TypeVar('_ReturnType')
 _ReturnType_co = TypeVar('_ReturnType_co', covariant=True)
 _FuncParams = ParamSpec('_FuncParams')
@@ -88,9 +90,9 @@ def trampoline(
         - https://en.wikipedia.org/wiki/Tail_call
 
     """
-    if isinstance(func, (classmethod, staticmethod)):
+    if isinstance(func, (classmethod, property, staticmethod)):
         # Descriptors need their inner function wrapped so binding works:
-        return type(func)(trampoline(func.__func__))
+        return wrap_descriptor(func, trampoline)  # type: ignore[no-any-return]
 
     @wraps(func)
     def decorator(

@@ -16,6 +16,8 @@ See [0Ver](https://0ver.org/).
 ### Bugfixes
 
 - Fix `@curry` on top of `@staticmethod`, `@classmethod`, and `@property`
+- Fix `@trampoline` on top of `@property` returning a bound method
+  instead of the property value
 - Fix `mypy` plugin inferring `Never` for `pipe` when its first
   or last function is `Any`
 - Fix `@trampoline` losing `@staticmethod` descriptor behavior when applied on
